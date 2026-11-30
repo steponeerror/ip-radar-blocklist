@@ -104,12 +104,12 @@ def build_engine_shards(data_dir: Path) -> list:
     tor.rebuild()
 
     insts = [dataplane, turris, tor]
-    # rebuild 会把写库 env 挂在实例的 _reader/_reader6 上;引用计数即关
+    # rebuild 会把写库 env 挂在实例的读句柄槽里(_set_reader4/_set_reader6,#645 后只读);引用计数即关
     # (py-lmdb 同进程同路径禁双开:扫描器还要开同一纪元目录,顺序约束
     # 同 A 步引擎测试)
     for inst in insts:
-        inst._reader = None
-        inst._reader6 = None
+        inst._set_reader4(None, False)
+        inst._set_reader6(None, False)
     return insts
 
 

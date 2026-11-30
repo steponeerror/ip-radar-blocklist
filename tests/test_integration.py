@@ -270,8 +270,8 @@ def _scan_then_rebuild_turris(engine_env):
         + "\n", encoding="utf-8")
     turris = engine_env["insts"][1]
     turris.rebuild()
-    turris._reader = None
-    turris._reader6 = None
+    turris._set_reader4(None, False)
+    turris._set_reader6(None, False)
     return db, stats["epochs"]
 
 
@@ -341,8 +341,8 @@ def _add_tor_accuser(engine_env, monkeypatch, rows):
         (data_dir / "tor_accuser.txt").write_text(
             "\n".join(new_rows) + "\n", encoding="utf-8")
         acc.rebuild()
-        acc._reader = None
-        acc._reader6 = None
+        acc._set_reader4(None, False)
+        acc._set_reader6(None, False)
 
     rebuild(rows)
     insts = engine_env["insts"] + [acc]
@@ -391,8 +391,8 @@ def test_geo_address_whose_evidence_was_all_rebuilt_is_marked_unverified(
         + "\n", encoding="utf-8")
     turris = engine_env["insts"][1]
     turris.rebuild()
-    turris._reader = None
-    turris._reader6 = None
+    turris._set_reader4(None, False)
+    turris._set_reader6(None, False)
     db = sqlite3.connect(":memory:")
     create_units(db)
     stats = su.scan_units(data_dir, db, asof=ASOF)
@@ -402,8 +402,8 @@ def test_geo_address_whose_evidence_was_all_rebuilt_is_marked_unverified(
     (data_dir / "turris_greylist.csv").write_text(
         "Address,Tags\n" + "\n".join(TURRIS_ROWS) + "\n", encoding="utf-8")
     turris.rebuild()
-    turris._reader = None
-    turris._reader6 = None
+    turris._set_reader4(None, False)
+    turris._set_reader6(None, False)
 
     geo = gb._geo_fill_and_verify(db, asof=ASOF, epochs=stats["epochs"])
 
