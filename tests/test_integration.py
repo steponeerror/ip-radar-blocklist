@@ -48,10 +48,8 @@ EXPECTED_ORDER = ["1.2.3.5", "5.6.7.9", "1.2.3.7", "2606:4700::1"]
 # last_seen(dataplane.py:73-74),夹具两个威胁源都不带 first_seen,
 # 扫描器 _scan.py:_seen_bounds 收不到 first_seen → 单元为 NULL。
 EXPECTED_CSV_ROWS = [
-    "1.2.3.5,1513399,N/A,brute-force;scanner,95,3,",
-    ",2026-10-01T00:00:00Z",
-    "5.6.7.9,1513399,N/A,scanner,78,2,",
-    ",2026-10-02T00:00:00Z",
+    "1.2.3.5,1513399,N/A,brute-force;scanner,95,3,,2026-10-01T00:00:00Z",
+    "5.6.7.9,1513399,N/A,scanner,78,2,,2026-10-02T00:00:00Z",
     "1.2.3.7,1513399,N/A,brute-force,70,1,"
     ",2026-10-05T00:00:00Z",
     "2606:4700::1,64512,N/A,brute-force,70,1,"
