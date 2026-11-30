@@ -39,16 +39,19 @@ EXPECTED_ARTIFACTS = {f"top_{n}.{ext}" for n in DEFAULT_TIERS
 EXPECTED_ORDER = ["5.6.7.9", "1.2.3.5", "1.2.3.7", "2606:4700::1"]
 
 # 字节级钉死排序全链 + geo 补查回写(asn 胜者来自 dataplane;country 无
-# 地理源 → 引擎兜底值 N/A)+ 提取规则(只有 malicious 分类计数)
+# 地理源 → 引擎兜底值 N/A)+ 提取规则(只有 malicious 分类计数)。
+# first_seen 全空:主仓 #523(commit a6d8df47)后单时间源只写
+# last_seen(dataplane.py:73-74),夹具两个威胁源都不带 first_seen,
+# 扫描器 _scan.py:_seen_bounds 收不到 first_seen → 单元为 NULL。
 EXPECTED_CSV_ROWS = [
     "5.6.7.9,1513399,N/A,scanner,78,2,"
-    "2026-10-02T00:00:00Z,2026-10-02T00:00:00Z",
+    ",2026-10-02T00:00:00Z",
     "1.2.3.5,1513399,N/A,brute-force;scanner,70,2,"
-    "2026-10-01T00:00:00Z,2026-10-01T00:00:00Z",
+    ",2026-10-01T00:00:00Z",
     "1.2.3.7,1513399,N/A,brute-force,70,1,"
-    "2026-10-05T00:00:00Z,2026-10-05T00:00:00Z",
+    ",2026-10-05T00:00:00Z",
     "2606:4700::1,64512,N/A,brute-force,70,1,"
-    "2026-10-03T00:00:00Z,2026-10-03T00:00:00Z",
+    ",2026-10-03T00:00:00Z",
 ]
 
 
@@ -205,8 +208,9 @@ def test_scan_rows_match_inprocess_lookup(engine_env, monkeypatch):
     monkeypatch.setenv("IP_RADAR_POOL_CHILD", "1")
     from ipdb import load_db, lookup, _registry
     load_db()
-    allowed = frozenset(s.name for s in _registry._enabled_sources()
-                        if s.name not in _registry._PRIVATE)
+    # 主仓注册表拆实例后模块级读口:enabled_sources()/private_source_names()
+    allowed = frozenset(s.name for s in _registry.enabled_sources()
+                        if s.name not in _registry.private_source_names())
 
     rows = list(db.execute(
         "SELECT ip, verdict, confidence, classes, sources, source_count"
@@ -342,9 +346,9 @@ def _add_tor_accuser(engine_env, monkeypatch, rows):
 
     rebuild(rows)
     insts = engine_env["insts"] + [acc]
-    monkeypatch.setattr(_registry, "_sources", insts)
-    _registry._enabled_cache["entry"] = None
-    _registry._loaded_cache["entry"] = None
+    # 正门 install_sources 换源表(写门自带缓存失效);卸载恢复由
+    # engine_env 夹具的快照恢复接住
+    _registry.install_sources(insts)
     return acc, rebuild
 
 

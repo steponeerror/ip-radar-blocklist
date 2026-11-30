@@ -126,12 +126,14 @@ def engine_env(tmp_path, monkeypatch):
     data_dir.mkdir()
     monkeypatch.setenv("IP_RADAR_DATA_DIR", str(data_dir))
     insts = build_engine_shards(data_dir)
-    monkeypatch.setattr(_registry, "_sources", insts)
-    _registry._enabled_cache["entry"] = None
-    _registry._loaded_cache["entry"] = None
+    # 主仓注册表已拆实例(#555–#557):模块级 _sources/_enabled_cache/
+    # _loaded_cache 不存在了。测试经正门 install_sources 换源表(写门
+    # 自带四缓存失效);快照恢复口径同主仓 backend/tests/conftest.py
+    # 的 registry_snapshot_restore(恢复后对象身份回改前,身份键控
+    # 缓存按 is 比对自然重算)。
+    snap = _registry.sources()
+    _registry.install_sources(insts)
     try:
         yield {"data_dir": data_dir, "insts": insts}
     finally:
-        # 缓存键持旧 _sources 强引用,显式清一次,下个测试按新集合重算
-        _registry._enabled_cache["entry"] = None
-        _registry._loaded_cache["entry"] = None
+        _registry.install_sources(snap)

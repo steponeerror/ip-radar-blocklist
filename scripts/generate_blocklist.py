@@ -246,9 +246,13 @@ def _geo_fill_and_verify(db: sqlite3.Connection, *, asof: float,
     os.environ["IP_RADAR_POOL_CHILD"] = "1"
     from ipdb import load_db, lookup, _registry
     load_db()
-    enabled = list(_registry._enabled_sources())
+    # 主仓注册表拆实例(#555–#557)后旧模块级 _enabled_sources()/_PRIVATE
+    # 不存在;改用公开读口 enabled_sources()(同旧语义:_sources 减 disabled)
+    # 与 private_source_names()(返回 _PRIVATE 的 frozenset),file:line:
+    # backend/ipdb/_registry.py:636(实例)、:1361(模块转发)、:611/:1345
+    enabled = list(_registry.enabled_sources())
     allowed = frozenset(s.name for s in enabled
-                        if s.name not in _registry._PRIVATE)
+                        if s.name not in _registry.private_source_names())
     # 只在 geo 开头读一次 ptr:下面的 lookup() 读的是 load_db() 这一刻开的
     # 纪元,geo 途中再有源被重建也读不到新数据,重算认不出新的「被重建的
     # 源」;反而可能把「geo 途中才被重建的源」上的真问题认成可以跳过
