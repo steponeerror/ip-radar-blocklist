@@ -6,7 +6,7 @@
 ## 运行形态
 
 ```
-systemd timer (每日 21:00 UTC,即北京 05:00,Persistent=true;一轮约 1.7–2 小时)
+systemd timer (每日 21:30 UTC,即北京 05:30,Persistent=true;一轮约 1.7–2 小时)
   └─ ipradar-blocklist.service (Type=oneshot, root, idle 优先级)
        ├─ ExecStart:     docker compose run --rm blocklist-exporter
        │                  (容器: 挂引擎 LMDB 只读卷按键序扫描
@@ -41,11 +41,19 @@ export-spec.md §5;在 ip-radar 仓的嵌套 docs 仓里),全程只读库文件,
 # 1. 克隆本仓(push.sh 缺省就用这个路径;要放别处,设 BLOCKLIST_REPO_DIR,见下面「另」那行)
 cd /opt && git clone https://github.com/steponeerror/ip-radar-blocklist.git ip-radar-blocklist
 
-# 2. compose 配置自检(不启动任何容器;-q 静默通过即 OK)
+# 2. 导出目录属主与宿主 git 安全目录(#1513,2026-12-20 事故后补写):
+#    导出容器显式以 uid 10001 跑(compose 里 user: "10001:10001",镜像自
+#    ip-radar #761 起就是这个 uid),/repo(= 本目录)必须可写:
+chown -R 10001:10001 /opt/ip-radar-blocklist
+#    换镜像/换 uid 后属主要跟着改;升置时也核对一遍。
+#    宿主 root 在这个目录跑 git 需要(git 会拒报 dubious ownership):
+git config --system --add safe.directory /opt/ip-radar-blocklist
+
+# 3. compose 配置自检(不启动任何容器;-q 静默通过即 OK)
 cd /opt/ip-radar-blocklist
 docker compose -f deploy/docker-compose.exporter.yml --profile export config -q
 
-# 3. 核对引擎镜像含按键序扫描器(#444)与出海源数字段(#521);任一没过,先
+# 4. 核对引擎镜像含按键序扫描器(#444)与出海源数字段(#521);任一没过,先
 #    部署引擎、重建镜像(部署顺序:引擎先、导出器后 —— 引擎镜像烤的是引擎仓代码)
 docker run --rm --network none -w /app/backend --entrypoint python ipradar:latest \
   -c "import ipdb._scan; print('ok')"
@@ -55,13 +63,13 @@ docker run --rm --network none -w /app/backend --entrypoint python ipradar:lates
 #    第二条不过 = 镜像早于 #521,scan 阶段 ScanUnitsError 报 threat 缺 confidence /
 #    first_hand_source_count 退出 1,同样先重建镜像再跑)
 
-# 4. 核对引擎数据卷存在且非空(默认假定 ip-lookup-tool_ipradar-data)
+# 5. 核对引擎数据卷存在且非空(默认假定 ip-lookup-tool_ipradar-data)
 docker volume inspect ip-lookup-tool_ipradar-data --format '{{.Mountpoint}}'
 #   必须存在 —— 导出器直接挂这个**命名卷**读 LMDB(不再猜宿主路径);
 #   若引擎 compose 项目名不同,卷全名 = <项目名>_ipradar-data,
 #   导出 IPRADAR_DATA_VOLUME=<实际卷名>(可写进 unit 的 Environment=)
 
-# 5. 放置 PAT(0600,root;只在宿主机)
+# 6. 放置 PAT(0600,root;只在宿主机)
 umask 077 && install -d /root/.config
 cat > /root/.config/blocklist-push.token    # 粘贴 token,Ctrl-D
 chmod 600 /root/.config/blocklist-push.token
@@ -70,20 +78,39 @@ chmod 600 /root/.config/blocklist-push.token
 #   (Metadata: Read 自动带)。少了写权限,建 Release 会 403。
 #   装好可以先验一下读得到读不到(不建任何东西):/opt/ip-radar-blocklist/deploy/push.sh --preflight
 
-# 6. 试跑一轮(生成 + 推送)
+# 7. 试跑一轮(生成 + 推送)
 docker compose -f deploy/docker-compose.exporter.yml --profile export \
   run --rm blocklist-exporter && deploy/push.sh
 
-# 7. 安装并启用 timer
+# 8. 安装并启用 timer
 cp deploy/ipradar-blocklist.service deploy/ipradar-blocklist.timer /etc/systemd/system/
 # (单元文件改了,要重新 cp 这一行再 daemon-reload —— /etc 里是拷贝,不是链接)
 systemctl daemon-reload
 systemctl enable --now ipradar-blocklist.timer
 systemctl list-timers ipradar-blocklist.timer   # 核对下次触发点
+
+# 9. 断更告警(#448)两步(装 apprise + 放告警目标 + 拷两个单元文件启用)
+#    完整命令见下面「断更告警(#448)与发布日志」一节;不装的话,断更
+#    只会静默——2026-12-20 #1513 事故(告警件在仓里、部署漏了,断更
+#    18 天无人叫)就是这个洞。
 ```
 
 手工触发一轮:`systemctl start ipradar-blocklist.service`;
 日志(含 manifest JSON):`journalctl -u ipradar-blocklist.service -f`。
+
+## 验证(换镜像或换 uid 后必做)
+
+- **uid 可写一次性容器试写 /repo**(#1513):起一次性容器在导出目录里建/写/删
+  一个文件,过了才算接线成功:
+
+  ```bash
+  docker compose -f deploy/docker-compose.exporter.yml --profile export run --rm \
+    blocklist-exporter python -c "open('/repo/.uid-write-probe','w').write('ok'); print('write ok')"
+  rm -f /opt/ip-radar-blocklist/.uid-write-probe
+  ```
+
+  写不了就是属主没跟上(见安装第 2 步);2026-12-20 事故根因正是镜像换成
+  uid 10001 后导出目录还是 root:root,每夜 PermissionError 断更 18 天。
 
 停过之后恢复:`systemctl is-enabled ipradar-blocklist.timer` 看一眼,再
 `systemctl enable --now ipradar-blocklist.timer`(Persistent=true 会立刻补跑错过的那一轮)。
@@ -182,7 +209,7 @@ systemctl list-timers ipradar-blocklist-freshness.timer   # 核对下次触发�
 systemctl start ipradar-blocklist-freshness.service       # 手工跑一次,应看到「未过期」读数
 ```
 
-36 小时阈值的取舍:导出轮 21:00 UTC 起跑、约 1.7–2 小时(上限 4h),
+36 小时阈值的取舍:导出轮 21:30 UTC 起跑、约 1.7–2 小时(上限 4h),
 23:30 的检查点在预计完成之后 —— 缺一轮(挂了但 manifest 时间戳还是昨天)
 不告,缺两轮才告;从首次失败到收到告警最长约 26.5 小时。想「缺一轮就
 告」可把 `IP_RADAR_FRESHNESS_MAX_AGE_H` 调到 23 以下(alert env 文件里
