@@ -149,6 +149,19 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "(smaps_rollup `Anonymous:` line; unreadable -> "
                         "ru_maxrss total fallback with a warning); "
                         "exceeding aborts the run (default: 140)")
+    p.add_argument("--measure-only", action="store_true",
+                   help="#1510 切片 3:只量不发布 —— 扫描入库后按档位统计「只被\n"
+                        "受限源指控 / 混合 / 不涉及」三类行数,JSON 写\n"
+                        "--measure-out,照常删中间库;不跑 geo 核对、不 emit、\n"
+                        "不发布。可与 --exclude-sources 组合(第二遍排除扫描)。")
+    p.add_argument("--restricted-sources", default="",
+                   help="逗号分隔的受限源名单(--measure-only 必填);统计\n"
+                        "按 units.sources 列与这份名单的交集分三类。")
+    p.add_argument("--exclude-sources", default="",
+                   help="逗号分隔的源名单:从扫描读集里剔掉(sources= 机制,\n"
+                        "#1510 切片 3 第二遍);仅 --measure-only 下可用。")
+    p.add_argument("--measure-out", type=Path, default=None,
+                   help="统计 JSON 输出路径(--measure-only 必填)。")
     return p.parse_args(argv)
 
 
@@ -347,9 +360,69 @@ def _geo_fill_and_verify(db: sqlite3.Connection, *, asof: float,
             "peak_rss_anon_mb": peak_anon}
 
 
+def _split_sources(text: str | None) -> set[str]:
+    """逗号分隔的源名单 → 集合(空白项剔除)。"""
+    return {item.strip() for item in (text or "").split(",") if item.strip()}
+
+
+def measure_restricted_coverage(db: sqlite3.Connection,
+                                restricted: set[str],
+                                *, tiers=emit_tiers.TIERS) -> dict:
+    """#1510 切片 3:按档位统计受限源对榜单的覆盖(只量,不发布)。
+
+    档位选集与 emit_tiers 的档位 SQL 共用同一份常量(TIER_WHERE /
+    TIER_ORDER_BY,不抄两份);取最大档位条数后按前缀切片。每行按
+    units.sources 列(分号连接)与 restricted 的交集分三类:
+      - restricted_only:非空且 sources ⊆ restricted(排掉整行消失);
+      - mixed:交集非空但还有别的源(留下但分数/源数会变);
+      - unrelated:交集为空(不受排除影响)。
+    rows 只在最大档位上带明细(ip / source_count / confidence / category),
+    供两遍跑完后做成员交集比对;上层档位是它的前缀。"""
+    limit = max(tiers)
+    rows = db.execute(
+        f"SELECT ip, sources, source_count, confidence FROM units "
+        f"WHERE {emit_tiers.TIER_WHERE} "
+        f"ORDER BY {emit_tiers.TIER_ORDER_BY} LIMIT ?", (limit,)).fetchall()
+    detail: list[dict] = []
+    for ip, sources, source_count, confidence in rows:
+        srcs = _names(sources)
+        inter = srcs & restricted
+        category = ("unrelated" if not inter
+                    else "restricted_only" if srcs <= restricted
+                    else "mixed")
+        detail.append({"ip": ip, "source_count": source_count,
+                       "confidence": confidence, "category": category})
+    out: dict = {}
+    for tier in sorted(tiers):
+        head = detail[:tier]
+        out[str(tier)] = {
+            "restricted_only": sum(
+                1 for r in head if r["category"] == "restricted_only"),
+            "mixed": sum(1 for r in head if r["category"] == "mixed"),
+            "unrelated": sum(
+                1 for r in head if r["category"] == "unrelated"),
+            **({"rows": head} if tier == limit else {}),
+        }
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     out_dir = Path(args.out_dir)
+    restricted = _split_sources(args.restricted_sources)
+    exclude = _split_sources(args.exclude_sources)
+    if args.measure_only:
+        if not restricted:
+            raise SystemExit("--measure-only 需要 --restricted-sources 名单")
+        if not args.measure_out:
+            raise SystemExit("--measure-only 需要 --measure-out 输出路径")
+        if exclude - restricted:
+            raise SystemExit(
+                "--exclude-sources 应该是 --restricted-sources 的子集"
+                f"(多出: {', '.join(sorted(exclude - restricted))})")
+    elif exclude or args.measure_out:
+        raise SystemExit(
+            "--exclude-sources / --measure-out 仅在 --measure-only 下可用")
     staging = out_dir / ".staging"
     started = time.monotonic()
     # 开跑时刻钉死(--asof 或当下),扫描融合与 geo 补查用同一时刻,
@@ -378,8 +451,17 @@ def main(argv: list[str] | None = None) -> int:
         # setdefault 随后成为 no-op)。
         os.environ["IP_RADAR_DATA_DIR"] = str(args.data_dir)
         scan_units.import_engine(args.data_dir, Path(args.engine_path))
+        scan_kwargs: dict = {}
+        if exclude:
+            # #1510 切片 3 第二遍:把受限源从扫描读集剔掉(sources= 机制)。
+            # 读集口径与扫描器缺省一致:enabled_sources 减私源,再减受限。
+            from ipdb import _registry
+            scan_kwargs["sources"] = [
+                s for s in _registry.enabled_sources()
+                if s.name not in _registry.private_source_names()
+                and s.name not in exclude]
         scan_stats = scan_units.scan_units(
-            args.data_dir, db, asof=asof, log=_log)
+            args.data_dir, db, asof=asof, log=_log, **scan_kwargs)
         if scan_stats["units_total"] == 0:
             # 零单元 = 手上没有证据,不发空档位:空档位会被宿主的 push.sh
             # 发成 Release,下游读成「今天没有恶意 IP」。常见原因是数据卷
@@ -398,6 +480,36 @@ def main(argv: list[str] | None = None) -> int:
              f" skipped_anomalies={scan_stats['skipped_anomalies']}"
              f" peak_rss_anon_mb={scan_stats['peak_rss_anon_mb']:.1f}"
              f" elapsed_s={scan_stats['elapsed_s']:.1f}")
+
+        if args.measure_only:
+            # #1510 切片 3:只量不发布 —— 统计 → JSON → 照常删中间库,
+            # 不跑 geo、不 emit、不发布(manifest.json 不碰)。
+            stage = "measure"
+            tiers = measure_restricted_coverage(db, restricted)
+            stage_s["measure"] = round(time.monotonic() - stage_started, 3)
+            db.close()
+            db = None
+            _unlink_work_db(staging)
+            _close_staging(staging)
+            payload = {
+                "measure_only": True,
+                "asof": asof,
+                "restricted_sources": sorted(restricted),
+                "excluded_sources": sorted(exclude),
+                "scan_stats": scan_stats,
+                "tiers": tiers,
+                "elapsed_s": round(time.monotonic() - started, 3),
+                "stage_elapsed_s": stage_s,
+            }
+            measure_out = Path(args.measure_out)
+            measure_out.parent.mkdir(parents=True, exist_ok=True)
+            tmp = measure_out.with_suffix(measure_out.suffix + ".tmp")
+            tmp.write_text(
+                json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+            os.replace(tmp, measure_out)
+            _log(f"[measure] tiers={sorted(tiers)} -> {measure_out}")
+            print(json.dumps(payload, indent=2))
+            return 0
 
         stage = "geo"
         geo_stats = _geo_fill_and_verify(
