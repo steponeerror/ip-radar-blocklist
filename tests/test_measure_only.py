@@ -5,6 +5,8 @@ sqlite,三类口径(只被受限源指控 / 混合 / 不涉及)与档位前缀�
 """
 import sqlite3
 
+from scripts import generate_blocklist as gb
+from scripts import scan_units as su
 from scripts.generate_blocklist import measure_restricted_coverage
 from tests.conftest import create_units
 
@@ -97,3 +99,25 @@ def test_tier_slice_is_prefix_of_full_detail():
     assert out["5"]["rows"][:2] == [
         {"ip": f"10.3.{i}.1", "source_count": 1, "confidence": 50 + i,
          "category": "restricted_only"} for i in (4, 3)]
+
+
+def test_max_rss_mb_reaches_scan_stage(tmp_path, monkeypatch):
+    """--max-rss-mb 必须传到扫描阶段(#1513:此前只传给 geo,扫描吃缺省 140MB,
+    全源量测在 580 万单元处必撞线)。只验参数接线:扫描器与引擎都换成桩。"""
+    seen = {}
+
+    def fake_scan(data_dir, db, asof=None, log=None, **kwargs):
+        seen.update(kwargs)
+        # 契约里扫描阶段自己量峰值;零单元让 main 走「不发空档位」的早退路径。
+        return {"units_total": 0, "peak_rss_anon_mb": 0.0, "elapsed_s": 0.0,
+                "changed_sources": [], "verified": False}
+
+    monkeypatch.setattr(su, "import_engine", lambda *a, **k: None)
+    monkeypatch.setattr(su, "scan_units", fake_scan)
+    out = tmp_path / "out"
+    out.mkdir()
+    rc = gb.main(["--data-dir", str(tmp_path), "--out-dir", str(out),
+                  "--measure-only", "--restricted-sources", "dataplane",
+                  "--measure-out", str(out / "m.json"), "--max-rss-mb", "777"])
+    assert seen.get("max_rss_mb") == 777
+    assert rc != 0  # 零单元早退,不是成功发布

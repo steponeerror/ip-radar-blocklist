@@ -460,8 +460,12 @@ def main(argv: list[str] | None = None) -> int:
                 s for s in _registry.enabled_sources()
                 if s.name not in _registry.private_source_names()
                 and s.name not in exclude]
+        # --max-rss-mb 此前只传给了 geo 阶段,扫描阶段一直吃函数缺省 140MB:
+        # 2026-12-20 本地全源量测两次都在 580 万单元、158MB 处撞线才发现
+        # (#1513 第二个阻断点)。预算是整轮的,两段同一个数。
         scan_stats = scan_units.scan_units(
-            args.data_dir, db, asof=asof, log=_log, **scan_kwargs)
+            args.data_dir, db, asof=asof, log=_log,
+            max_rss_mb=args.max_rss_mb, **scan_kwargs)
         if scan_stats["units_total"] == 0:
             # 零单元 = 手上没有证据,不发空档位:空档位会被宿主的 push.sh
             # 发成 Release,下游读成「今天没有恶意 IP」。常见原因是数据卷
