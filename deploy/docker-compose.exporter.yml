@@ -18,9 +18,10 @@
 # 无条件 exec uvicorn 且无视 CMD,导出器必须覆写 entrypoint,否则
 # 容器会启动 API 服务而非导出。
 #
-# 内存:服务器共 964Mi(常驻仅 ~124Mi 可用)。150m 是 cgroup 硬顶,
-# 兜在 CLI 自身 --max-rss-mb 140(匿名 RSS 自检,见仓 README 内存红线)
-# 之外作机器保险;fail-small 原则:爆顶只死导出器,绝不拖垮引擎。restart: "no"——
+# 内存:服务器共 1975MB(2026-11-29 迁新机;旧机 964Mi 时是 140 / 150m)。
+# 320m 是 cgroup 硬顶,兜在 CLI 自身 --max-rss-mb 256(匿名 RSS 自检,见
+# deploy/README.md 内存红线)之外作机器保险;2026-12-20 #1513 起两段同数
+# (此前参数没接到扫描阶段)。fail-small 原则:爆顶只死导出器,绝不拖垮引擎。restart: "no"——
 # 一次性日任务,卡死的导出器绝不能自旋,等下一轮 timer 即可。
 
 name: ipradar-blocklist
@@ -29,7 +30,8 @@ services:
   blocklist-exporter:
     image: ipradar:latest
     profiles: ["export"]        # 普通 `docker compose up` 永不启动它
-    mem_limit: 150m             # 964Mi 服务器:上限宁小勿大,爆顶死任务不死引擎
+    mem_limit: 320m             # 2026-12-20 #1513:新机 1975MB;全源扫描实测峰值 159MB(140 预算已不够),
+                                # 自检线 256MB 之上留硬顶。原则不变:爆顶只死导出器,不死引擎
     restart: "no"               # oneshot:卡死不循环(restart=any 都会自旋)
     init: true                  # 收割子进程、正确转发 SIGTERM
     entrypoint: ["python"]      # 覆写镜像 entrypoint(其硬编码 exec uvicorn)
@@ -43,7 +45,7 @@ services:
       - --out-dir
       - /repo
       - --max-rss-mb
-      - "140"                   # 进程自检红线,略低于 150m cgroup 顶
+      - "256"                   # 进程自检红线(扫描与 geo 同数),低于 320m cgroup 顶
     environment:
       # 引擎 registry 在 import 期消费 IP_RADAR_DATA_DIR;与 --data-dir 一致
       # 且与引擎容器内路径相同,防影子路径读错数据。

@@ -87,7 +87,7 @@ def _current_anon_rss_mb() -> float:
     """匿名 RSS(MB):smaps_rollup 的 `Anonymous:` 行(kB → MB)。
 
     红线口径(T7):这是**当前采样值**,非内核维护峰值 —— 采样间隔间的
-    尖峰是 cgroup 硬顶(mem_limit 150m)的职责。任何读取/解析失败(文件
+    尖峰是 cgroup 硬顶(compose 的 mem_limit)的职责。任何读取/解析失败(文件
     缺、行缺、值非整数)→ stderr 告警一次后回退 ru_maxrss 总量(旧口径,
     _current_rss_mb):指标降级响亮,绝不崩溃。"""
     global _anon_rss_fallback_warned
@@ -193,7 +193,7 @@ def extract_fields(row: dict) -> tuple:
 
 def scan_units(data_dir, db: sqlite3.Connection, *, asof,
                spill_dir=None, batch_rows: int = BATCH_ROWS,
-               max_rss_mb: int = 140, log=None) -> dict:
+               max_rss_mb: int = 256, log=None) -> dict:
     """按键序扫描全部启用源(减私源),把每个单元一行写进 caller 已建好的
     units 表(全 12 列契约;asn/country 留 NULL,geo 阶段补查回写)。
 
