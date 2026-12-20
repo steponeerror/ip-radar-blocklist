@@ -139,6 +139,12 @@ def attribution_registry(sources) -> dict:
         if isinstance(attr, dict) and attr.get("name"):
             entry["name"] = attr["name"]
             entry["url"] = attr.get("url", "")
+            # 评审 blk-17 P1:上游要求的那句致谢原文(attribution.text)
+            # 必须随产物走,不能只留 name/url —— offensive_agency 的
+            # 条款写明「please credit both」,丢了就是违约。
+            txt = attr.get("text")
+            if isinstance(txt, str) and txt:
+                entry["text"] = txt
         if isinstance(lic, str) and lic:
             entry["data_license"] = lic
         if new_engine:
@@ -150,8 +156,8 @@ def attribution_registry(sources) -> dict:
 
 def _attribution_line(src: str, entry: dict | None) -> list[str]:
     """一个源的署名行单元格(与网页导出 csvExport.ts 同形):
-    `Source: <名字>,<网址>[,<许可提示>]`,补空到表头列数由调用方做。
-    """
+    `Source: <名字>,<网址>[,<许可提示>][,<致谢原文>]`,补空到表头列数
+    由调用方做。"""
     if entry is None:                       # 旧引擎:源类无声明属性位
         return [f"Source: {src}", _NO_DECLARATION]
     if not entry:                           # 新引擎但该源未录入声明
@@ -160,6 +166,9 @@ def _attribution_line(src: str, entry: dict | None) -> list[str]:
     lic = entry.get("data_license")
     if lic:
         cells.append(lic)
+    txt = entry.get("text")                 # 评审 blk-17 P1:第 4 格
+    if txt:
+        cells.append(txt)
     return cells
 
 

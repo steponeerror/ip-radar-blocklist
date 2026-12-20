@@ -268,7 +268,9 @@ def test_write_error_manifest_creates_missing_out_dir(tmp_path):
 # 引擎新旧选分支并另记日志)。srcB 模拟受限但带声明的源。
 ATTRIBUTION = {
     "srcA": {"name": "Source A Project", "url": "https://example.com/a",
-             "data_license": "CC-BY-4.0"},
+             "data_license": "CC-BY-4.0",
+             # 评审 blk-17 P1:attribution.text 进产物(第 4 格)
+             "text": "Data by Source A. Free to use, please credit."},
     "srcB": {"name": "Source B", "url": "https://example.com/b",
              "data_license": "CC-BY-NC-4.0"},
     "srcC": {},                                # 新引擎下未录入声明
@@ -300,7 +302,9 @@ def test_attribution_lines_after_header_and_per_tier_filter(db, out_dir):
     attr = _attr_lines(out_dir / "top_100.csv")
     assert all(len(r) == 8 for r in attr)
     assert attr[0] == ["Source: Source A Project", "https://example.com/a",
-                       "CC-BY-4.0", "", "", "", "", ""]
+                       "CC-BY-4.0",
+                       "Data by Source A. Free to use, please credit.",
+                       "", "", "", ""]
     assert attr[2] == ["Source: srcC",
                        "(no attribution recorded for this source)",
                        "", "", "", "", "", ""]
@@ -325,7 +329,8 @@ def test_attribution_lines_after_header_and_per_tier_filter(db, out_dir):
     assert "data_license" not in manifest
     assert manifest["attribution"] == [
         {"source": "srcA", "name": "Source A Project",
-         "url": "https://example.com/a", "data_license": "CC-BY-4.0"},
+         "url": "https://example.com/a", "data_license": "CC-BY-4.0",
+         "text": "Data by Source A. Free to use, please credit."},
         {"source": "srcB", "name": "Source B",
          "url": "https://example.com/b", "data_license": "CC-BY-NC-4.0"},
         {"source": "srcC"},
@@ -361,7 +366,8 @@ def test_attribution_registry_reads_engine_declarations():
     class NewSource:
         name = "new_src"
         data_license = "CC-BY-NC-SA-4.0"
-        attribution = {"name": "New Src", "url": "https://example.com/n"}
+        attribution = {"name": "New Src", "url": "https://example.com/n",
+                       "text": "Credit New Src."}
 
     class OldSource:                            # 早于主仓 #1510 切片 1 的引擎
         name = "old_src"
@@ -377,7 +383,7 @@ def test_attribution_registry_reads_engine_declarations():
         [NewSource(), OldSource(), UnrecordedSource(), Anonymous()])
     assert reg["new_src"] == {
         "name": "New Src", "url": "https://example.com/n",
-        "data_license": "CC-BY-NC-SA-4.0"}
+        "data_license": "CC-BY-NC-SA-4.0", "text": "Credit New Src."}
     assert reg["old_src"] is None
     anon = [k for k in reg if k not in ("new_src", "old_src", "unrec_src")]
     assert len(anon) == 1 and reg[anon[0]] is None   # getattr 兼 name 缺失

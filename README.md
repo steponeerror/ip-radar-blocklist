@@ -47,9 +47,11 @@ ip,asn,country,classes,confidence,source_count,first_seen,last_seen
 - `first_seen` / `last_seen` — earliest / latest observation across sources (may be empty)
 
 Each CSV carries, right after its header and before the data rows, one
-`Source: <name>,<url>[,<license>]` line per upstream source accused in
+`Source: <name>,<url>[,<license>[,<credit text>]]` line per upstream source accused in
 that tier (padded to the 8-column width, so column-aware parsers still
-read the file). Line-oriented consumers: skip any row whose `ip` column
+read the file; the credit text is the upstream feed's own required
+attribution wording, quoted verbatim — several feeds make it a condition
+of use). Line-oriented consumers: skip any row whose `ip` column
 starts with `Source:`. The same records are in `manifest.json`
 (`data_license`, `attribution`).
 
@@ -93,7 +95,14 @@ Code and data are licensed separately:
   terms; the per-source mapping is in [DATA-LICENSE.md](DATA-LICENSE.md).
   Sources that make no license statement are not a grant either.
 - Source attribution travels with the data: the per-tier CSV `Source:` lines
-  (which include each source's declared license), the Release notes and the
-  `attribution` field in `manifest.json` all list the upstream feeds.
+  (which include each source's declared license and its required credit
+  text), the Release notes and the `attribution` field in `manifest.json`
+  all list the upstream feeds.
+- **Historical exports**: releases published before 2026-12-20 went out
+  with a README line saying "no redistribution restrictions" and carried
+  no per-source attribution. That statement is withdrawn: the upstream
+  terms described in [DATA-LICENSE.md](DATA-LICENSE.md) apply to those
+  exports too — check each day's release notes for which sources it
+  contained.
 - The data is provided AS IS, without warranty of any kind; see the
   disclaimer in [DATA-LICENSE.md](DATA-LICENSE.md).

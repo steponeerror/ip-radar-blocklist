@@ -177,7 +177,9 @@ elif isinstance(att, list) and att:
         name = a.get('name') or a.get('source') or '?'
         url = a.get('url') or ''
         dl = a.get('data_license') or ''
-        detail = url + (', ' + dl if dl else '')
+        txt = a.get('text') or ''
+        detail = url + ((', ' + dl) if dl else '') \
+            + ((', ' + txt) if txt else '')
         parts.append(f"{name} ({detail})" if detail else name)
     if parts:
         lines.append("- Attribution: " + "; ".join(parts))

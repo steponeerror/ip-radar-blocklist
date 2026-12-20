@@ -40,112 +40,68 @@ Declared by each upstream feed in the ip-radar source registry
 (`backend/ipdb/_sources/*.py`, `data_license`); generated from the engine
 sources, not hand-maintained.
 
-| Source | Declared data license |
-|---|---|
-| anycast_census | `MPL-2.0` |
-| aprensec_malware | `CC0-1.0` |
-| artex_ioc_feed | `CC-BY-NC-4.0` |
-| az0_vpn_ip | `GPL-3.0` |
-| binarydefense | `LicenseRef-BinaryDefense-Banlist-NC` |
-| caida_asorg | `LicenseRef-CAIDA-AUA` |
-| codelake | `LicenseRef-Codelake-FreeUse` |
-| cps_collected_iocs | `MIT` |
-| dataplane | `LicenseRef-Dataplane-NC-Only` |
-| dbip_city | `CC-BY-4.0` |
-| drb_ra | `CC-BY-NC-SA-4.0` |
-| dshield | `CC-BY-NC-SA-2.5` |
-| echelon | `LicenseRef-EchelonLabs-ResearchFree` |
-| geolite_city | `LicenseRef-MaxMind-GeoLite2-EULA` |
-| gorkemgun_sgb_blocklist | `MIT` |
-| honyport | `LicenseRef-IPRadar-SelfCollected` |
-| infra_services | `LicenseRef-IPRadar-Curated` |
-| insightflare_asn_blocklist | `MIT` |
-| maltrail_mass_scanner | `MIT` |
-| mirage_feed | `CC-BY-4.0` |
-| myip_ms | `LicenseRef-MyipMs-Copyright-Only` |
-| netapi | `CC-BY-4.0` |
-| netapi_domains | `CC-BY-4.0` |
-| netlas_free_iocs | `CC0-1.0` |
-| offensive_agency | `CC-BY-4.0` |
-| phishdestroy | `CC0-1.0` |
-| phishing_database | `MIT` |
-| phishunt | `CC0-1.0` |
-| ransomware_live | `CC-BY-4.0` |
-| reportedip | `CC-BY-4.0` |
-| rir_abuse | `LicenseRef-RIR-Whois-Terms` |
-| rir_delegated | `LicenseRef-RIR-Whois-Terms` |
-| rir_org | `LicenseRef-RIR-Whois-Terms` |
-| rtbh | `LicenseRef-UserApproved-SelfHosted` |
-| sapics_user_country | `PDDL-1.0` |
-| scanner_ranges | `CC0-1.0` |
-| second_edge_intel | `CC-BY-4.0` |
-| sgitf_ai_agents | `LicenseRef-Sgitf-Attribution-Pending` |
-| smet_nrd | `CC-BY-4.0` |
-| spamdomains | `MIT` |
-| spamhaus | `LicenseRef-Spamhaus-Drop` |
-| stopforumspam | `LicenseRef-StopForumSpam-NC` |
-| sw_scanners | `Unlicense` |
-| sw_threats | `Unlicense` |
-| threatcluster | `LicenseRef-ThreatCluster-Community` |
-| threatdefence | `MIT` |
-| threatfox | `LicenseRef-Abusech-Nonprofit` |
-| turris_greylist | `CC-BY-NC-SA-4.0` |
-| urlhaus | `LicenseRef-Abusech-Nonprofit` |
-| vps_providers | `LicenseRef-IPRadar-Curated` |
-
-| aprensec_malware | `CC0-1.0` |
-| artex_ioc_feed | `CC-BY-NC-4.0` |
-| az0_vpn_ip | `GPL-3.0` |
-| binarydefense | `LicenseRef-BinaryDefense-Banlist-NC` |
-| caida_asorg | `LicenseRef-CAIDA-AUA` |
-| codelake | `LicenseRef-Codelake-FreeUse` |
-| cps_collected_iocs | `MIT` |
-| dataplane | `LicenseRef-Dataplane-NC-Only` |
-| dbip_city | `CC-BY-4.0` |
-| drb_ra | `CC-BY-NC-SA-4.0` |
-| dshield | `CC-BY-NC-SA-2.5` |
-| echelon | `LicenseRef-EchelonLabs-ResearchFree` |
-| geolite_city | `LicenseRef-MaxMind-GeoLite2-EULA` |
-| gorkemgun_sgb_blocklist | `MIT` |
-| honyport | `LicenseRef-IPRadar-SelfCollected` |
-| infra_services | `LicenseRef-IPRadar-Curated` |
-| insightflare_asn_blocklist | `MIT` |
-| maltrail_mass_scanner | `MIT` |
-| mirage_feed | `CC-BY-4.0` |
-| myip_ms | `LicenseRef-MyipMs-Copyright-Only` |
-| netapi_domains | `CC-BY-4.0` |
-| netapi | `CC-BY-4.0` |
-| netlas_free_iocs | `CC0-1.0` |
-| offensive_agency | `CC-BY-4.0` |
-| phishdestroy | `CC0-1.0` |
-| phishing_database | `MIT` |
-| phishunt | `CC0-1.0` |
-| ransomware_live | `CC-BY-4.0` |
-| reportedip | `CC-BY-4.0` |
-| rir_abuse | `LicenseRef-RIR-Whois-Terms` |
-| rir_delegated | `LicenseRef-RIR-Whois-Terms` |
-| rir_org | `LicenseRef-RIR-Whois-Terms` |
-| rtbh | `LicenseRef-UserApproved-SelfHosted` |
-| sapics_user_country | `PDDL-1.0` |
-| scanner_ranges | `CC0-1.0` |
-| second_edge_intel | `CC-BY-4.0` |
-| sgitf_ai_agents | `LicenseRef-Sgitf-Attribution-Pending` |
-| smet_nrd | `CC-BY-4.0` |
-| spamdomains | `MIT` |
-| spamhaus | `LicenseRef-Spamhaus-Drop` |
-| stopforumspam | `LicenseRef-StopForumSpam-NC` |
-| sw_scanners | `Unlicense` |
-| sw_threats | `Unlicense` |
-| threatcluster | `LicenseRef-ThreatCluster-Community` |
-| threatdefence | `MIT` |
-| threatfox | `LicenseRef-Abusech-Nonprofit` |
-| turris_greylist | `CC-BY-NC-SA-4.0` |
-| urlhaus | `LicenseRef-Abusech-Nonprofit` |
-| vps_providers | `LicenseRef-IPRadar-Curated` |
+<!-- BEGIN GENERATED LICENSE TABLE (scripts/gen_data_license_table.py; do not edit by hand) -->
+| Source | Declared data license | Where to read the terms / required credit |
+|---|---|---|
+| anycast_census | `MPL-2.0` | https://manycast.net |
+| aprensec_malware | `CC0-1.0` | https://www.aprensec.com/threat-intel-feeds/ |
+| artex_ioc_feed | `CC-BY-NC-4.0` | https://github.com/Defensive-Networks/ARTEX_IOC_FEED<br>Defensive Networks ARTEX IOC Feed |
+| az0_vpn_ip | `GPL-3.0` | https://github.com/az0/vpn_ip |
+| binarydefense | `LicenseRef-BinaryDefense-Banlist-NC` | https://binarydefense.com/banlist.txt |
+| caida_asorg | `LicenseRef-CAIDA-AUA` | https://www.caida.org |
+| codelake | `LicenseRef-Codelake-FreeUse` | https://feeds.codelake.dev |
+| cps_collected_iocs | `MIT` | https://github.com/CriticalPathSecurity/Public-Intelligence-Feeds |
+| dataplane | `LicenseRef-Dataplane-NC-Only` | https://dataplane.org |
+| dbip_city | `CC-BY-4.0` | https://db-ip.com |
+| drb_ra | `CC-BY-NC-SA-4.0` | https://github.com/drb-ra/C2IntelFeeds |
+| dshield | `CC-BY-NC-SA-2.5` | https://feeds.dshield.org/block.txt |
+| echelon | `LicenseRef-EchelonLabs-ResearchFree` | https://echelonlabs.co |
+| geolite_city | `LicenseRef-MaxMind-GeoLite2-EULA` | https://www.maxmind.com |
+| gorkemgun_sgb_blocklist | `MIT` | https://github.com/gorkemgun/sgb-blocklist |
+| honyport | `LicenseRef-IPRadar-SelfCollected` | https://github.com/steponeerror/ip-radar |
+| infra_services | `LicenseRef-IPRadar-Curated` | https://github.com/steponeerror/ip-radar |
+| insightflare_asn_blocklist | `MIT` | https://github.com/InsightFlare/asn-blocklist |
+| maltrail_mass_scanner | `MIT` | https://github.com/stamparm/maltrail |
+| mirage_feed | `CC-BY-4.0` | https://github.com/offseq/mirage-feed<br>Mirage Feed by OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0 |
+| myip_ms | `LicenseRef-MyipMs-Copyright-Only` | https://myip.ms |
+| netapi | `CC-BY-4.0` | https://netapi.com/compromised-ips/ |
+| netapi_domains | `CC-BY-4.0` | https://netapi.com/compromised-urls/<br>NetAPI (https://netapi.com/) |
+| netlas_free_iocs | `CC0-1.0` | https://github.com/netlas-io/netlas-free-iocs |
+| offensive_agency | `CC-BY-4.0` | https://www.offensive.agency<br>Data by ONYPHE (https://www.onyphe.io), published by offensive.agency. Free to use, please credit both. |
+| phishdestroy | `CC0-1.0` | https://github.com/phishdestroy/destroylist |
+| phishing_database | `MIT` | https://github.com/mitchellkrogza/Phishing.Database |
+| phishunt | `CC0-1.0` | https://phishunt.io |
+| ransomware_live | `CC-BY-4.0` | https://www.ransomware.live |
+| reportedip | `CC-BY-4.0` | https://reportedip.com |
+| rir_abuse | `LicenseRef-RIR-Whois-Terms` | https://www.ripe.net |
+| rir_delegated | `LicenseRef-RIR-Whois-Terms` | https://www.nro.net |
+| rir_org | `LicenseRef-RIR-Whois-Terms` | https://www.nro.net |
+| rtbh | `LicenseRef-UserApproved-SelfHosted` | https://rtbh.com.tr |
+| sapics_user_country | `PDDL-1.0` | https://github.com/sapics/ip-location-db |
+| scanner_ranges | `CC0-1.0` | https://github.com/MISP/misp-warninglists |
+| second_edge_intel | `CC-BY-4.0` | https://www.second-edge.com/intel.html<br>Threat data from Second Edge (https://www.second-edge.com/intel.html), licensed under CC BY 4.0 |
+| sgitf_ai_agents | `LicenseRef-Sgitf-Attribution-Pending` | https://sgitf.org/agents/feeds/ |
+| smet_nrd | `CC-BY-4.0` | https://smet.cz/nrd/<br>smet.cz (https://smet.cz/nrd/) |
+| spamdomains | `MIT` | https://github.com/tsirolnik/spam-domains-list |
+| spamhaus | `LicenseRef-Spamhaus-Drop` | https://www.spamhaus.org/drop/ |
+| stopforumspam | `LicenseRef-StopForumSpam-NC` | https://www.stopforumspam.com |
+| sw_scanners | `Unlicense` | https://github.com/ShadowWhisperer/IPs |
+| sw_threats | `Unlicense` | https://github.com/ShadowWhisperer/IPs |
+| threatcluster | `LicenseRef-ThreatCluster-Community` | https://threatcluster.io |
+| threatdefence | `MIT` | https://github.com/ThreatDefence |
+| threatfox | `LicenseRef-Abusech-Nonprofit` | https://threatfox.abuse.ch |
+| turris_greylist | `CC-BY-NC-SA-4.0` | https://view.sentinel.turris.cz/greylist-data/ |
+| urlhaus | `LicenseRef-Abusech-Nonprofit` | https://urlhaus.abuse.ch |
+| vps_providers | `LicenseRef-IPRadar-Curated` | https://github.com/steponeerror/ip-radar |
+<!-- END GENERATED LICENSE TABLE -->
 
 Feeds that declare no license (`unknown`) and their count change with engine
 releases; the CSV `Source:` lines in each artifact always reflect the sources
 actually present in that file. This file describes the 2026-12-20 engine
-state; when the engine's declarations change, regenerate this table from the
-engine sources and re-run the mapping self-check
-(`tests/test_license_files.py`).
+state. When the engine's declarations change, regenerate this table with
+`scripts/gen_data_license_table.py` — CI re-checks it against the engine's
+master on every push, so a stale table turns the build red instead of
+drift silently. Historical note: exports released before 2026-12-20 went
+out with a README line saying "no redistribution restrictions"; that
+statement is withdrawn and the upstream terms above apply to those exports
+too — check the release notes of the day for which sources they contained.
