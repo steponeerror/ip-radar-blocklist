@@ -321,6 +321,7 @@ def test_attribution_lines_after_header_and_per_tier_filter(db, out_dir):
     assert r2[1 + 4][0] == "203.0.113.10"     # 署名行之后紧跟数据行
 
     # manifest:机器可读许可 + 署名(全部出现过的源,不按档)
+    assert manifest["data_license"] == "CC BY-NC-SA 4.0"
     assert manifest["attribution"] == [
         {"source": "srcA", "name": "Source A Project",
          "url": "https://example.com/a", "data_license": "CC-BY-4.0"},

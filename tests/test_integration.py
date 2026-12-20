@@ -175,6 +175,7 @@ def test_cli_end_to_end_publishes_tiers_and_manifest(engine_env, tmp_path):
     assert csv_lines[1:] == EXPECTED_CSV_ROWS
     # 清单带机器可读许可与署名(#1510 切片 2);夹具源类在旧引擎上无
     # data_license/attribution 声明 → 署名条目只有 source 键
+    assert manifest["data_license"] == "CC BY-NC-SA 4.0"
     assert manifest["attribution"] == [{"source": "dataplane"},
                                        {"source": "turris_greylist"}]
 

@@ -78,3 +78,14 @@ iptables -I INPUT -m set --match-set ipradar src -j DROP
 ```
 
 For fail2ban, point an `ipset`-backed action at the same URL.
+
+## License
+
+The exported data is licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Why: the turris, dshield and drb_ra feeds carry share-alike terms and
+several others carry non-commercial terms, so the whole consensus-derived
+export inherits the most restrictive compatible license instead of
+silently dropping those sources. Sources with no declared terms are not
+the reason. Source attribution travels
+with the data: the per-tier CSV `Source:` lines, the Release notes and the
+`attribution` field in `manifest.json` all list the upstream feeds.

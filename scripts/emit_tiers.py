@@ -51,6 +51,11 @@ TIER_ORDER_BY = ("source_count DESC, confidence DESC,"
 # 两份——将来改筛选(比如 v6 单独一档)两处一起变。
 TIER_WHERE = "verdict = 'malicious' AND is_cidr = 0"
 
+# 导出数据许可(#1510 切片 2,design-1510 §6 问题 1 量测后定案:排除受限
+# 源会让 top_10000 换血 15.25%,超 5% 闸 → 全部照出 + 署名 + 整份数据按
+# 最严格的兼容许可发布;所有者可改)。manifest 与 Release 正文引用它。
+DATA_LICENSE = "CC BY-NC-SA 4.0"
+
 # 署名表条目形状: {"name", "url", "data_license"}(attribution_registry
 # 的产物)。None = 旧引擎(源类连 data_license 属性位都没有,镜像早于
 # 主仓 #1510 切片 1)→ 署名行写「引擎未提供声明」并不中断(任务书口径;
@@ -238,6 +243,7 @@ def emit_tiers(db: sqlite3.Connection, out_dir: Path, *,
     single_pool = _pool_count(db, "is_cidr = 0")   # 档位实际切档的池
     manifest = {
         "generated_at": _utc_now_iso(),
+        "data_license": DATA_LICENSE,
         "attribution": [],
         "tiers": {},
         "universe": _scalar(db, "SELECT COUNT(*) FROM units"),
