@@ -29,6 +29,11 @@ name: ipradar-blocklist
 services:
   blocklist-exporter:
     image: ipradar:latest
+    # 显式钉 uid:镜像自 ip-radar #761(2026-12-02)起以非 root uid 10001 跑;
+    # 写 user: 免得以后换镜像/改镜像 USER 时,导出目录属主悄悄跟丢再踩
+    # PermissionError(2026-12-20 #1513 事故:断更 18 天才被发现)。配套要求:
+    # 宿主导出目录属主同为 10001(chown -R 10001:10001 /opt/ip-radar-blocklist)。
+    user: "10001:10001"
     profiles: ["export"]        # 普通 `docker compose up` 永不启动它
     mem_limit: 320m             # 2026-12-20 #1513:新机 1975MB;全源扫描实测峰值 159MB(140 预算已不够),
                                 # 自检线 256MB 之上留硬顶。原则不变:爆顶只死导出器,不死引擎
