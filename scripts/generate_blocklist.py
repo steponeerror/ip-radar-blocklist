@@ -6,7 +6,7 @@
 
     python scripts/generate_blocklist.py \
         --engine-path <backend> --data-dir <LMDB data> \
-        [--out-dir .] [--max-rss-mb 140] [--asof <epoch 秒>]
+        [--out-dir .] [--max-rss-mb 256] [--asof <epoch 秒>]
 
 - scan:scripts/scan_units.py 调引擎 open_unit_scanner(引擎镜像必须含
   #444),把每个单元一行写进 sqlite(判定五列由扫描结果算;asn/country
@@ -144,11 +144,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "manifest")
     p.add_argument("--out-dir", type=Path, default=_REPO_ROOT,
                    help="artifact directory (default: repo root)")
-    p.add_argument("--max-rss-mb", type=int, default=140,
+    p.add_argument("--max-rss-mb", type=int, default=256,
                    help="anonymous-RSS budget in MB for the scan stage "
                         "(smaps_rollup `Anonymous:` line; unreadable -> "
                         "ru_maxrss total fallback with a warning); "
-                        "exceeding aborts the run (default: 140)")
+                        "exceeding aborts the run (default: 256)")
     return p.parse_args(argv)
 
 
@@ -194,7 +194,7 @@ def _ip_sort_key(ip: str) -> tuple:
 
 
 def _geo_fill_and_verify(db: sqlite3.Connection, *, asof: float,
-                         max_rss_mb: int = 140,
+                         max_rss_mb: int = 256,
                          epochs: dict | None = None) -> dict:
     """geo 阶段(#444):给进榜单 IP 补 asn/country,并核判定五列一致。
 
@@ -378,8 +378,13 @@ def main(argv: list[str] | None = None) -> int:
         # setdefault 随后成为 no-op)。
         os.environ["IP_RADAR_DATA_DIR"] = str(args.data_dir)
         scan_units.import_engine(args.data_dir, Path(args.engine_path))
+        # --max-rss-mb 此前只传给了 geo 阶段,扫描阶段一直吃函数缺省值:
+        # 自 #444 管线诞生起就没接进扫描阶段,12-01 的成功只是数据还没长大
+        # 掩盖了它;2026-12-20 本地全源量测两次都在 580 万单元、158MB 处
+        # 撞线才发现(#1513 第二个阻断点)。预算是整轮的,两段同一个数。
         scan_stats = scan_units.scan_units(
-            args.data_dir, db, asof=asof, log=_log)
+            args.data_dir, db, asof=asof, log=_log,
+            max_rss_mb=args.max_rss_mb)
         if scan_stats["units_total"] == 0:
             # 零单元 = 手上没有证据,不发空档位:空档位会被宿主的 push.sh
             # 发成 Release,下游读成「今天没有恶意 IP」。常见原因是数据卷

@@ -211,7 +211,7 @@ def test_scan_units_memory_budget_exceeded(engine_env, monkeypatch, tmp_path):
     _smaps_inject(monkeypatch, tmp_path, 1022976)        # 999 MB 匿名
     db = _memory_db()
 
-    with pytest.raises(su.MemoryBudgetExceeded, match="anon.*140"):
+    with pytest.raises(su.MemoryBudgetExceeded, match="anon.*256"):
         su.scan_units(engine_env["data_dir"], db, asof=ASOF, batch_rows=2)
 
     assert db.execute("SELECT COUNT(*) FROM units").fetchone()[0] == 2
