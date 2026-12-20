@@ -529,7 +529,27 @@ def main(argv: list[str] | None = None) -> int:
              f" elapsed_s={geo_stats['elapsed_s']:.1f}")
 
         stage = "emit"
-        manifest = emit_tiers.emit_tiers(db, out_dir, staging_dir=staging)
+        # 署名表从引擎注册表读源类声明(#1510 切片 2,不另抄一份):
+        # 读集口径与扫描缺省一致 = enabled 减私源;引擎镜像早于主仓
+        # #1510 切片 1 时字段缺失 → 署名行写「引擎未提供声明」,不中断。
+        from ipdb import _registry
+        attribution = emit_tiers.attribution_registry([
+            s for s in _registry.enabled_sources()
+            if s.name not in _registry.private_source_names()])
+        # 旧引擎出声(评审 P2-2;任务书要「不中断」但没说不出声):
+        # 署名表全 None = 引擎镜像早于主仓 #1520,清单打标 + 日志
+        # WARNING,导出照常。
+        old_engine = bool(attribution) and not any(
+            isinstance(v, dict) for v in attribution.values())
+        if old_engine:
+            _log("WARNING: attribution registry is all-None — engine"
+                 " predates source declarations (#1520); attribution"
+                 " lines will read 'engine does not provide attribution"
+                 " declarations'")
+        manifest = emit_tiers.emit_tiers(db, out_dir, staging_dir=staging,
+                                         attribution=attribution)
+        if old_engine:
+            manifest["attribution_engine"] = "pre-#1520"
         stage_s["emit"] = round(time.monotonic() - stage_started, 3)
         _log(f"[emit] malicious_pool={manifest['malicious_pool']}"
              f" tiers={manifest['tiers']} -> {out_dir}")

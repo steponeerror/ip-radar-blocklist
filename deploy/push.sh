@@ -30,7 +30,7 @@ REPO_DIR="${BLOCKLIST_REPO_DIR:-/opt/ip-radar-blocklist}"
 REPO_API="https://api.github.com/repos/steponeerror/ip-radar-blocklist"
 DATE="${RELEASE_DATE:-$(date -u +%Y-%m-%d)}"
 TAG="v${DATE}"
-FILES=(top_100.txt top_100.csv top_500.txt top_500.csv top_1000.txt top_1000.csv top_5000.txt top_5000.csv top_10000.txt top_10000.csv)
+FILES=(manifest.json top_100.txt top_100.csv top_500.txt top_500.csv top_1000.txt top_1000.csv top_5000.txt top_5000.csv top_10000.txt top_10000.csv)   # manifest.json 重新挂回附件(#1510 切片 2,design §6 问题 11:许可与署名字段要机器可读)
 
 # 参数:--preflight 只验 token 读得到、/user 与仓库可读,不碰产物(#449)
 PREFLIGHT=0
@@ -156,6 +156,33 @@ lines = [
     f"(some of them not checked at all)",
     f"- Manifest generated at (UTC): {m.get('generated_at', '?')}",
 ]
+# 数据许可与署名(#1621 方案 A:数据不发统一许可,逐源条款见 DATA-LICENSE.md);
+# 逐源署名读清单 attribution 字段,缺字段(旧清单)不挡发布。
+lic = m.get('data_license')
+if isinstance(lic, str) and lic:
+    lines.append(f"- Data license: {lic} (see DATA-LICENSE.md for why)")
+lines.append("- Data: no unified license; each upstream feed is redistributed under "
+             "its own terms (see DATA-LICENSE.md and the Attribution lines); "
+             "provided AS IS, without warranty of any kind")
+att = m.get('attribution')
+# 旧引擎标记(#1520 评审 P2-2):清单带 attribution_engine = pre-#1520
+# 时,署名清单换成一句说明行,不逐源列(列出来全是「未提供声明」)。
+if m.get('attribution_engine') == 'pre-#1520':
+    lines.append("- Attribution: engine predates source declarations")
+elif isinstance(att, list) and att:
+    parts = []
+    for a in att:
+        if not isinstance(a, dict):
+            continue
+        name = a.get('name') or a.get('source') or '?'
+        url = a.get('url') or ''
+        dl = a.get('data_license') or ''
+        txt = a.get('text') or ''
+        detail = url + ((', ' + dl) if dl else '') \
+            + ((', ' + txt) if txt else '')
+        parts.append(f"{name} ({detail})" if detail else name)
+    if parts:
+        lines.append("- Attribution: " + "; ".join(parts))
 print('\\n'.join(lines))
 PY
 ) || READOUT='- Malicious pool: ?'

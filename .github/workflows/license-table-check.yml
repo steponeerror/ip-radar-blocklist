@@ -1,0 +1,27 @@
+# 许可表自检(评审 blk-17 P1-4):DATA-LICENSE.md 的逐源表是机械生成的,
+# 这里对引擎 master 的声明真跑一次生成器 --check —— 表漂了就红,不再只靠
+# 本机手跑 pytest(tests/test_license_files.py 里写死的个人路径已删)。
+# ip-radar 是公开仓,无需凭据;引两位引擎 master 即可(声明在类体上,
+# 不受工作区中途改动影响)。
+# 表红了怎么办:在引擎检出上跑 scripts/gen_data_license_table.py 重新生成,
+# 连同 tests/fixtures/engine_declarations.json 快照一起更新,单开一个 PR。
+name: license-table-check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 3 * * *"   # 每天 UTC 3:23 对拍一次引擎 master
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: steponeerror/ip-radar
+          ref: master
+          path: engine
+      - run: python3 scripts/gen_data_license_table.py --check engine/backend

@@ -168,7 +168,36 @@ def test_cli_end_to_end_publishes_tiers_and_manifest(engine_env, tmp_path):
         encoding="utf-8").splitlines()
     assert csv_lines[0] == ("ip,asn,country,classes,confidence,"
                             "source_count,first_seen,last_seen")
-    assert csv_lines[1:] == EXPECTED_CSV_ROWS
+    # 署名行文案随引擎代次变(旧引擎 = 「引擎未提供声明」,主仓 #1520
+    # 合入后 = 许可或「未记录」,且显示名取自源类声明首字母大写),故
+    # 只钉「Source: 」行 + 行内含源名(不分大小写)——评审 blk-16 r2
+    # P1:文案写死会在 #1520 进主检出时假红。两行 = 该档(top_100)
+    # 出现过的两个指控源,按源名排序。
+    attr_rows = csv_lines[1:3]
+    assert all(r.startswith("Source: ") for r in attr_rows)
+    attr_blob = "\n".join(attr_rows).lower()
+    assert "dataplane" in attr_blob and "turris" in attr_blob
+    assert csv_lines[3:] == EXPECTED_CSV_ROWS
+    # 清单署名(#1510 切片 2);#1621 起不发统一数据许可 —— 无 blanket
+    # data_license 字段,逐源许可随 attribution 走。署名条目引擎代次相关:
+    # 旧引擎无 data_license/attribution 声明 → 只有 source 键;新引擎
+    # (#1520)→ 源类声明展开 name/url/data_license。钉 source 键序 +
+    # 旧引擎形态按代次二选一(评审 blk-16 r2 P1/P2 同口径)。
+    from ipdb._sources.dataplane import DataplaneSource
+    new_engine = hasattr(DataplaneSource, "data_license")
+    assert [e["source"] for e in manifest["attribution"]] == \
+        ["dataplane", "turris_greylist"]
+    assert "data_license" not in manifest
+    if new_engine:
+        assert all("data_license" in e for e in manifest["attribution"])
+        # 新引擎:署名表有声明,不打 pre-#1520 标
+        assert "attribution_engine" not in manifest
+    else:
+        assert manifest["attribution"] == [{"source": "dataplane"},
+                                           {"source": "turris_greylist"}]
+        # 编排器旧引擎打标(评审 blk-16 r2 P2):署名表全 None →
+        # manifest attribution_engine=pre-#1520。
+        assert manifest["attribution_engine"] == "pre-#1520"
 
     # 保留地址单元 / 资产only 地址 / 网段单元文本绝不出现在任何产物
     for name in EXPECTED_ARTIFACTS - {"manifest.json"}:
