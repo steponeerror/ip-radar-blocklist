@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import os
 import sqlite3
 from datetime import datetime, timezone
@@ -49,6 +50,15 @@ TIER_ORDER_BY = ("source_count DESC, confidence DESC,"
 # 档位筛选谓词:档位 SQL 与 geo 阶段选进榜集合(#444)共用这一份,不抄
 # 两份——将来改筛选(比如 v6 单独一档)两处一起变。
 TIER_WHERE = "verdict = 'malicious' AND is_cidr = 0"
+
+# 署名表条目形状: {"name", "url", "data_license"}(attribution_registry
+# 的产物)。None = 旧引擎(源类连 data_license 属性位都没有,镜像早于
+# 主仓 #1510 切片 1)→ 署名行写「引擎未提供声明」并不中断(任务书口径;
+# design §7 的「响亮报错」被任务书取代为不中断)。{}(空表)= 新引擎
+# (#1520 起 None = 未录入)但该源没录声明 → 写「未记录」,两种情形
+# 分得开(评审 P1-1:新引擎下「引擎未提供声明」是一句错话、而且是常态)。
+_NO_DECLARATION = "(engine does not provide attribution declarations)"
+_UNRECORDED = "(no attribution recorded for this source)"
 
 # 档位 SQL:is_cidr = 0(2026-10-25 口径)— 档位一行一个单 IP — 上游
 # 原生 CIDR 单元(spamhaus DROP/firehol 聚合段)不展开、不进档;池内
@@ -78,31 +88,117 @@ def _pool_count(db: sqlite3.Connection, cond: str) -> int:
                        f" WHERE verdict = 'malicious' AND ({cond})")
 
 
+def _tier_source_names(db: sqlite3.Connection, limit: int) -> set[str]:
+    """某档 sources 列里出现过的源名集合(署名行按档位过滤)。
+
+    署名行要落在表头之后、数据行之前,而集合要读完行才知道 —— 内存
+    红线不许物化行,故单独跑一条只取 sources 列的预游标(与档位 SQL
+    同 WHERE/ORDER/LIMIT,字符串列,集合上限 = 全源数,约几十个)。
+    """
+    names: set[str] = set()
+    sql = (f"SELECT sources FROM units WHERE {TIER_WHERE}"
+           f" ORDER BY {TIER_ORDER_BY} LIMIT ?")
+    for (text,) in db.execute(sql, (limit,)):
+        names |= _names(text)
+    return names
+
+
+def _names(text: str | None) -> set[str]:
+    """分号连接的源名串 → 集合(空串、NULL → 空集)。与
+    generate_blocklist._names 同语义,不跨模块 import(本模块保持
+    stdlib-only、可脱离引擎单测)。"""
+    return set(text.split(";")) - {""} if text else set()
+
+
+def attribution_registry(sources) -> dict:
+    """从引擎源类声明建署名表(#1510 切片 2:从注册表读,不另抄一份)。
+
+    sources = 引擎注册表给的源实例列表(公开导出读集)。读 `attribution`
+    ({name, url},主仓 #1510 切片 1 声明,与前端 CSV_ATTRIBUTION 同形)与
+    `data_license`(SPDX 标识);两者都经 getattr —— 字段不存在 = 引擎
+    镜像还是旧版,该源记 None,署名行写「引擎未提供声明」,不中断。
+    """
+    reg: dict = {}
+    for src in sources:
+        name = getattr(src, "name", None) or str(src)
+        # 引擎新旧按源类属性位判(#1520 评审 P1-1):新引擎源类带
+        # data_license 位,未录入 = None → 空表 {};旧引擎类上无此位。
+        new_engine = hasattr(type(src), "data_license")
+        attr = getattr(src, "attribution", None)
+        lic = getattr(src, "data_license", None)
+        entry: dict = {}
+        if isinstance(attr, dict) and attr.get("name"):
+            entry["name"] = attr["name"]
+            entry["url"] = attr.get("url", "")
+        if isinstance(lic, str) and lic:
+            entry["data_license"] = lic
+        if new_engine:
+            reg[name] = entry          # 空表 = 新引擎下未录入(≠ 旧引擎)
+        else:
+            reg[name] = entry or None  # 旧引擎:无任何声明 → None
+    return reg
+
+
+def _attribution_line(src: str, entry: dict | None) -> list[str]:
+    """一个源的署名行单元格(与网页导出 csvExport.ts 同形):
+    `Source: <名字>,<网址>[,<许可提示>]`,补空到表头列数由调用方做。
+    """
+    if entry is None:                       # 旧引擎:源类无声明属性位
+        return [f"Source: {src}", _NO_DECLARATION]
+    if not entry:                           # 新引擎但该源未录入声明
+        return [f"Source: {src}", _UNRECORDED]
+    cells = [f"Source: {entry.get('name', src)}", entry.get("url", "")]
+    lic = entry.get("data_license")
+    if lic:
+        cells.append(lic)
+    return cells
+
+
 def _write_tier(db: sqlite3.Connection, txt_path: Path, csv_path: Path,
-                limit: int) -> int:
-    """Stream the LIMIT-n sorted cursor → txt + csv. Returns rows written.
+                limit: int, attribution: dict | None) -> tuple[int, int]:
+    """Stream the LIMIT-n sorted cursor → txt + csv.
+    Returns (rows written, attribution lines written).
 
     txt:每行单个 IP(v4/v6 纯地址;CIDR 单元已被档位 SQL 过滤),无表
     头无注释,行尾 LF、EOF 恰一换行;csv:表头逐字 8 列,QUOTE_MINIMAL
-    (逗号字段自动引),NULL → ""。
+    (逗号字段自动引),NULL → ""。表头之后、数据行之前插该档 sources
+    列里出现过的源的署名行(按源名键排序;attribution=None = 不插,
+    旧调用方/单测保持字节不变;#1510 切片 2)。
     """
+    attr_names = sorted(_tier_source_names(db, limit)) if attribution else []
+    # 引擎新旧按表内有无 dict 条目判(attribution_registry 的产物约定;
+    # 源名不在表里时据此选对分支,并另记一条日志 —— 评审 P1-1)。
+    new_engine = any(isinstance(v, dict) for v in attribution.values()) \
+        if attribution else False
     rows = 0
     with open(txt_path, "w", encoding="utf-8", newline="\n") as tf, \
             open(csv_path, "w", encoding="utf-8", newline="") as cf:
         writer = csv.writer(cf, lineterminator="\n")   # QUOTE_MINIMAL 默认
         writer.writerow(CSV_HEADER)
+        for src in attr_names:
+            entry = attribution.get(src)
+            if entry is None and src not in attribution:
+                logging.getLogger(__name__).warning(
+                    "attribution: source %r appears in tier data but is not"
+                    " in the attribution registry", src)
+                entry = {} if new_engine else None
+            cells = _attribution_line(src, entry)
+            writer.writerow(cells + [""] * (len(CSV_HEADER) - len(cells)))
         for row in db.execute(_TIER_SQL, (limit,)):
             tf.write(row[0] + "\n")
             writer.writerow("" if v is None else v for v in row)
             rows += 1
-    return rows
+    return rows, attr_names
 
 
-def _verify_staged(staging: Path, tiers: tuple, pool: int) -> None:
-    """发布前校验:每档 staged 落盘行数 = min(N, 单 IP 池)。任何不符
-    → 不换入。"""
+def _verify_staged(staging: Path, tiers: tuple, pool: int,
+                   attr_counts: dict) -> None:
+    """发布前校验:每档 staged 落盘行数 = 表头 + 署名行 + min(N, 单 IP 池)。
+    任何不符 → 不换入。"""
     for n in tiers:
-        expected = min(n, pool)
+        expected_data = min(n, pool)
+        # csv 行数口径:csv.reader 数出的总行数 − 表头 = 署名行 + 数据行
+        expected_csv = attr_counts.get(str(n), 0) + expected_data
         with open(staging / f"top_{n}.txt", "rb") as f:
             txt_rows = 0
             while chunk := f.read(1 << 16):
@@ -110,16 +206,19 @@ def _verify_staged(staging: Path, tiers: tuple, pool: int) -> None:
         with open(staging / f"top_{n}.csv", newline="",
                   encoding="utf-8") as f:
             csv_rows = sum(1 for _ in csv.reader(f)) - 1   # 减表头
-        if txt_rows != expected or csv_rows != expected:
+        if txt_rows != expected_data or csv_rows != expected_csv:
             raise RuntimeError(
                 f"tier {n}: staged txt={txt_rows} csv={csv_rows} rows,"
-                f" expected {expected} (single-IP malicious pool={pool})"
+                f" expected data {expected_data} (csv adds header +"
+                f" {attr_counts.get(str(n), 0)} attribution lines;"
+                f" single-IP malicious pool={pool})"
                 " — refusing to publish")
 
 
 def emit_tiers(db: sqlite3.Connection, out_dir: Path, *,
                tiers: tuple = TIERS,
-               staging_dir: Path | None = None) -> dict:
+               staging_dir: Path | None = None,
+               attribution: dict | None = None) -> dict:
     """Rank the malicious pool, slice nested tiers, atomically publish.
 
     写 <staging>/top_N.{txt,csv}(staging 默认 <out_dir>/.staging)→ 逐档
@@ -139,6 +238,7 @@ def emit_tiers(db: sqlite3.Connection, out_dir: Path, *,
     single_pool = _pool_count(db, "is_cidr = 0")   # 档位实际切档的池
     manifest = {
         "generated_at": _utc_now_iso(),
+        "attribution": [],
         "tiers": {},
         "universe": _scalar(db, "SELECT COUNT(*) FROM units"),
         "malicious_pool": pool,
@@ -150,11 +250,24 @@ def emit_tiers(db: sqlite3.Connection, out_dir: Path, *,
     }
 
     # 流式写档:每档一条 LIMIT 游标,行到即写,池从不物化
+    attr_counts: dict = {}
+    seen: set[str] = set()
     for n in tiers:
-        manifest["tiers"][str(n)] = _write_tier(
-            db, staging / f"top_{n}.txt", staging / f"top_{n}.csv", n)
+        rows, attr_names = _write_tier(
+            db, staging / f"top_{n}.txt", staging / f"top_{n}.csv", n,
+            attribution)
+        manifest["tiers"][str(n)] = rows
+        attr_counts[str(n)] = len(attr_names)
+        seen |= set(attr_names)
 
-    _verify_staged(staging, tiers, single_pool)
+    # 机器可读署名记录(#1510 切片 2;切片 3 量测后全源照出,故清单记
+    # 全部出现过的源,不按档)。键 = 引擎源名,值含声明名/网址/许可。
+    if attribution:
+        manifest["attribution"] = [
+            {"source": src, **(attribution.get(src) or {})}
+            for src in sorted(seen)]
+
+    _verify_staged(staging, tiers, single_pool, attr_counts)
 
     manifest_path = staging / "manifest.json"
     manifest_path.write_text(

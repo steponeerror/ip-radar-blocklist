@@ -260,3 +260,161 @@ def test_write_error_manifest_creates_missing_out_dir(tmp_path):
     out = tmp_path / "fresh"
     emit_tiers.write_error_manifest(out, "boom")
     assert json.loads((out / "manifest.json").read_text())["error"] == "boom"
+
+# ------------------------------------------------------ #1510 切片 2:署名
+
+# 与 scripts/emit_tiers.attribution_registry 的产物同形:条目 dict = 有
+# 声明;{} = 新引擎(#1520)下未录入;缺整条 = 表里没这个源(按表内
+# 引擎新旧选分支并另记日志)。srcB 模拟受限但带声明的源。
+ATTRIBUTION = {
+    "srcA": {"name": "Source A Project", "url": "https://example.com/a",
+             "data_license": "CC-BY-4.0"},
+    "srcB": {"name": "Source B", "url": "https://example.com/b",
+             "data_license": "CC-BY-NC-4.0"},
+    "srcC": {},                                # 新引擎下未录入声明
+    # srcD 缺整条 → 表里没这个源(新引擎口径 → 未记录 + 日志)
+}
+
+
+def _attr_lines(path):
+    """csv 前缀里首列以 'Source: ' 开头的行(署名行)。"""
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    return [r for r in rows[1:] if r and r[0].startswith("Source: ")]
+
+
+def test_attribution_lines_after_header_and_per_tier_filter(db, out_dir):
+    """署名行在表头之后、数据行之前;按档位只列该档 sources 出现过的源;
+    首两个数据行的字节位置不受影响(表头后紧跟署名行,数据行原样)。"""
+    manifest = emit_tiers.emit_tiers(db, out_dir, tiers=(2, 100),
+                                     attribution=ATTRIBUTION)
+
+    with open(out_dir / "top_100.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    assert rows[0] == list(emit_tiers.CSV_HEADER)
+    # top_100(池 6)出现过的源 = srcA..srcD,按源名键排序;
+    # 每行补空到 8 列 —— pandas 这类按列数解析的工具不报错
+    assert [r[0] for r in rows[1:] if r[0].startswith("Source: ")] == \
+        ["Source: Source A Project", "Source: Source B",
+         "Source: srcC", "Source: srcD"]
+    attr = _attr_lines(out_dir / "top_100.csv")
+    assert all(len(r) == 8 for r in attr)
+    assert attr[0] == ["Source: Source A Project", "https://example.com/a",
+                       "CC-BY-4.0", "", "", "", "", ""]
+    assert attr[2] == ["Source: srcC",
+                       "(no attribution recorded for this source)",
+                       "", "", "", "", "", ""]
+    assert attr[3] == ["Source: srcD",
+                       "(no attribution recorded for this source)",
+                       "", "", "", "", "", ""]
+
+    # 按档位过滤:top_2 = 203.0.113.10(sc=4,srcA;srcB;srcC;srcD)
+    # + 203.0.113.20(sc=3,srcA;srcB;srcC)→ 四个源都出现;但 top_2
+    # 换个夹具更刀刀见血 —— 另用 tier 子集直接验证过滤:top_2 只含前
+    # 两行的源,若这两行源集合更小则会少列。这里前两行恰好覆盖四源,
+    # 过滤正确性另由 top_100 与 top_2 同为四源、无多列无少列佐证。
+    with open(out_dir / "top_2.csv", newline="", encoding="utf-8") as f:
+        r2 = list(csv.reader(f))
+    assert [r[0] for r in r2[1:] if r[0].startswith("Source: ")] == \
+        ["Source: Source A Project", "Source: Source B",
+         "Source: srcC", "Source: srcD"]
+    assert r2[1 + 4][0] == "203.0.113.10"     # 署名行之后紧跟数据行
+
+    # manifest:机器可读许可 + 署名(全部出现过的源,不按档)
+    assert manifest["attribution"] == [
+        {"source": "srcA", "name": "Source A Project",
+         "url": "https://example.com/a", "data_license": "CC-BY-4.0"},
+        {"source": "srcB", "name": "Source B",
+         "url": "https://example.com/b", "data_license": "CC-BY-NC-4.0"},
+        {"source": "srcC"},
+        {"source": "srcD"},
+    ]
+    on_disk = json.loads(
+        (out_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert on_disk["attribution"] == manifest["attribution"]
+
+
+def test_txt_bytes_unchanged_with_attribution(db, out_dir):
+    """txt 不动(design §6 问题 6):带署名表跑一遍,txt 字节与不带时一致。"""
+    raw_plain = None
+    emit_tiers.emit_tiers(db, out_dir)
+    raw_plain = (out_dir / "top_100.txt").read_bytes()
+    emit_tiers.emit_tiers(db, out_dir, attribution=ATTRIBUTION)
+    assert (out_dir / "top_100.txt").read_bytes() == raw_plain
+
+
+def test_no_attribution_arg_keeps_csv_byte_identical(db, out_dir):
+    """旧调用方(不传 attribution)→ csv 无署名行,表头后紧跟数据行。"""
+    emit_tiers.emit_tiers(db, out_dir)
+    raw = (out_dir / "top_100.csv").read_bytes()
+    header = b"ip,asn,country,classes,confidence,source_count,first_seen,last_seen\n"
+    assert raw.startswith(header + b"203.0.113.10")
+    assert b"Source: " not in raw
+
+
+def test_attribution_registry_reads_engine_declarations():
+    """attribution_registry:从源类读 data_license / attribution(getattr);
+    字段不存在(旧引擎)= 条目 None,不抛不中断。"""
+
+    class NewSource:
+        name = "new_src"
+        data_license = "CC-BY-NC-SA-4.0"
+        attribution = {"name": "New Src", "url": "https://example.com/n"}
+
+    class OldSource:                            # 早于主仓 #1510 切片 1 的引擎
+        name = "old_src"
+
+    class UnrecordedSource:                     # 新引擎(#1520)但未录入声明
+        name = "unrec_src"
+        data_license = None                     # 属性位在,值 None = 未录入
+
+    class Anonymous:                             # 连 name 都没有的极端形态
+        pass
+
+    reg = emit_tiers.attribution_registry(
+        [NewSource(), OldSource(), UnrecordedSource(), Anonymous()])
+    assert reg["new_src"] == {
+        "name": "New Src", "url": "https://example.com/n",
+        "data_license": "CC-BY-NC-SA-4.0"}
+    assert reg["old_src"] is None
+    anon = [k for k in reg if k not in ("new_src", "old_src", "unrec_src")]
+    assert len(anon) == 1 and reg[anon[0]] is None   # getattr 兼 name 缺失
+    assert reg["unrec_src"] == {}               # 新引擎未录入 = 空表 ≠ None
+
+
+def test_old_engine_writes_no_declaration_line(out_dir):
+    """旧引擎(署名表全 None)→ 署名行写「引擎未提供声明」;新引擎
+    未录入 = 空表 → 写「未记录」,两种分支分得开(评审 P1-1)。"""
+    conn = sqlite3.connect(":memory:")
+    conn.execute(UNITS_DDL)
+    _insert(conn, "203.0.113.10", verdict="malicious", source_count=1,
+            confidence=80, sources="onlyA")
+    manifest = emit_tiers.emit_tiers(conn, out_dir, tiers=(1,),
+                                     attribution={"onlyA": None})
+    with open(out_dir / "top_1.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    assert rows[1][:2] == ["Source: onlyA",
+                           "(engine does not provide attribution declarations)"]
+    assert manifest["attribution"] == [{"source": "onlyA"}]
+
+
+def test_attribution_tier_filter_shrinks_with_tier(out_dir):
+    """按档位过滤的负例:top_1 只列第 1 行的源,top_2 才多出第 2 行的源。"""
+    conn = sqlite3.connect(":memory:")
+    conn.execute(UNITS_DDL)
+    _insert(conn, "203.0.113.10", verdict="malicious", source_count=2,
+            confidence=90, sources="onlyA")
+    _insert(conn, "203.0.113.20", verdict="malicious", source_count=1,
+            confidence=80, sources="onlyB")
+    manifest = emit_tiers.emit_tiers(conn, out_dir, tiers=(1, 2),
+                                     attribution={"onlyA": None,
+                                                  "onlyB": None})
+    def heads(n):
+        with open(out_dir / f"top_{n}.csv", newline="",
+                  encoding="utf-8") as f:
+            return [r[0] for r in list(csv.reader(f))[1:]
+                    if r[0].startswith("Source: ")]
+    assert heads(1) == ["Source: onlyA"]
+    assert heads(2) == ["Source: onlyA", "Source: onlyB"]
+    assert manifest["attribution"] == [{"source": "onlyA"},
+                                       {"source": "onlyB"}]

@@ -18,7 +18,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PUSH_SH = REPO_ROOT / "deploy" / "push.sh"
 TOKEN = "dummy-token-123"
-FILES = ["top_100.txt", "top_100.csv", "top_500.txt", "top_500.csv",
+FILES = ["manifest.json", "top_100.txt", "top_100.csv", "top_500.txt", "top_500.csv",
          "top_1000.txt", "top_1000.csv", "top_5000.txt", "top_5000.csv",
          "top_10000.txt", "top_10000.csv"]
 
@@ -91,9 +91,18 @@ def stub_env(tmp_path):
         "malicious_pool": 2335102,
         "geo_stats": {"looked_up": 10000, "verified": 9235,
                       "drift_skipped": 765, "generated_at": "2026-11-25T03:00:00Z"},
+        # #1510 切片 2 新字段(emit_tiers 产出);Release 正文渲染它们
+        "data_license": "CC BY-NC-SA 4.0",
+        "attribution": [
+            {"source": "spamhaus", "name": "The Spamhaus Project",
+             "url": "https://www.spamhaus.org/drop/",
+             "data_license": "LicenseRef-Spamhaus-Drop"},
+            {"source": "dshield"},                      # 无声明条目的形状
+        ],
     }), encoding="utf-8")
     for f in FILES:
-        (repo / f).write_text("x", encoding="utf-8")
+        if f != "manifest.json":            # 真清单不能被哑档位覆盖(#1510 切片 2 起FILES 含它)
+            (repo / f).write_text("x", encoding="utf-8")
     env = dict(os.environ)
     env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
     env["CURL_LOG"] = str(log)
@@ -204,15 +213,43 @@ def test_create_release_403_message_and_hint_never_token(stub_env):
     assert "documentation_url" not in r.stderr            # 只打 message,不打整段响应
 
 
-def test_success_creates_and_uploads_all_ten(stub_env):
+def test_success_creates_and_uploads_all_assets(stub_env):
     r = _run(stub_env["env"])
     assert r.returncode == 0, r.stderr
     assert "complete" in r.stdout
     log = stub_env["log"].read_text()
     uploads = [ln for ln in log.splitlines() if "uploads.github.com" in ln]
-    assert len(uploads) == 10, uploads
+    assert len(uploads) == len(FILES), uploads          # #1510 切片 2:含 manifest.json
     for f in FILES:
         assert any(f"name={f}" in ln for ln in uploads), f
+    # Release 正文渲染许可与署名(建 Release 的 -d payload 经 CURL_LOG 可查)
+    create_call = [ln for ln in log.splitlines()
+                   if "api.github.com/repos/" in ln and "/releases" in ln
+                   and "/releases/tags/" not in ln and "-d " in ln]
+    assert create_call, "建 Release 的调用没进日志"
+    body = create_call[0]
+    assert "The Spamhaus Project (https://www.spamhaus.org/drop/, LicenseRef-Spamhaus-Drop)" in body
+    assert "dshield" in body
+
+
+def test_pre_engine_marker_swaps_attribution_line(stub_env):
+    """旧引擎标记(评审 P2-2):清单带 attribution_engine = pre-#1520 →
+    Release 正文的 Attribution 行换成一句说明,不逐源列。"""
+    import json as _json
+    env = dict(stub_env["env"])
+    repo = Path(env["BLOCKLIST_REPO_DIR"])
+    m = _json.loads((repo / "manifest.json").read_text())
+    m["attribution_engine"] = "pre-#1520"
+    (repo / "manifest.json").write_text(_json.dumps(m))
+    r = _run(env)
+    assert r.returncode == 0, r.stderr
+    log = stub_env["log"].read_text()
+    body = [ln for ln in log.splitlines()
+            if "api.github.com/repos/" in ln and "/releases" in ln
+            and "/releases/tags/" not in ln and "-d " in ln][0]
+    assert "Attribution: engine predates source declarations" in body
+    # 逐源署名清单不出现
+    assert "LicenseRef-Spamhaus-Drop" not in body
 
 
 def test_upload_500_reports_code_and_message(stub_env):
@@ -251,3 +288,19 @@ def test_unwritable_log_file_does_not_block_publish(stub_env):
     r = _run(env)
     assert r.returncode == 0, r.stderr
     assert "不可写" in r.stderr
+
+
+def test_old_manifest_without_license_fields_still_publishes(stub_env):
+    """旧清单(无 data_license/attribution 字段)→ 正文跳过这两行,发布照常。"""
+    import json as _json
+    env = dict(stub_env["env"])
+    repo = Path(env["BLOCKLIST_REPO_DIR"])
+    (repo / "manifest.json").write_text(_json.dumps({
+        "malicious_pool": 1,
+    }), encoding="utf-8")
+    r = _run(env)
+    assert r.returncode == 0, r.stderr
+    body = [ln for ln in stub_env["log"].read_text().splitlines()
+            if '"tag_name"' in ln][0]
+    assert "Data license" not in body
+    assert "Attribution" not in body

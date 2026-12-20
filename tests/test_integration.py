@@ -48,6 +48,10 @@ EXPECTED_ORDER = ["1.2.3.5", "5.6.7.9", "1.2.3.7", "2606:4700::1"]
 # last_seen(dataplane.py:73-74),夹具两个威胁源都不带 first_seen,
 # 扫描器 _scan.py:_seen_bounds 收不到 first_seen → 单元为 NULL。
 EXPECTED_CSV_ROWS = [
+    # #1510 切片 2:表头之后、数据行之前 = 该档 sources 出现过的源的署名
+    # 行(引擎主检出未含切片 1 声明 → 「引擎未提供声明」分支;按源名排序)
+    "Source: dataplane,(engine does not provide attribution declarations),,,,,,",
+    "Source: turris_greylist,(engine does not provide attribution declarations),,,,,,",
     "1.2.3.5,1513399,N/A,brute-force;scanner,95,3,,2026-10-01T00:00:00Z",
     "5.6.7.9,1513399,N/A,scanner,78,2,,2026-10-02T00:00:00Z",
     "1.2.3.7,1513399,N/A,brute-force,70,1,"
@@ -169,6 +173,10 @@ def test_cli_end_to_end_publishes_tiers_and_manifest(engine_env, tmp_path):
     assert csv_lines[0] == ("ip,asn,country,classes,confidence,"
                             "source_count,first_seen,last_seen")
     assert csv_lines[1:] == EXPECTED_CSV_ROWS
+    # 清单带机器可读许可与署名(#1510 切片 2);夹具源类在旧引擎上无
+    # data_license/attribution 声明 → 署名条目只有 source 键
+    assert manifest["attribution"] == [{"source": "dataplane"},
+                                       {"source": "turris_greylist"}]
 
     # 保留地址单元 / 资产only 地址 / 网段单元文本绝不出现在任何产物
     for name in EXPECTED_ARTIFACTS - {"manifest.json"}:
