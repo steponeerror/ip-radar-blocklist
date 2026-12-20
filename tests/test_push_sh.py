@@ -230,6 +230,10 @@ def test_success_creates_and_uploads_all_assets(stub_env):
     body = create_call[0]
     assert "The Spamhaus Project (https://www.spamhaus.org/drop/, LicenseRef-Spamhaus-Drop)" in body
     assert "dshield" in body
+    # #1621 方案 A:数据不发统一许可 —— AS-IS 免责行总在正文;
+    # 旧清单若还带 blanket data_license 字段也照渲染(向后兼容)
+    assert "no unified license" in body and "AS IS" in body
+    assert "Data license: CC BY-NC-SA 4.0" in body
 
 
 def test_pre_engine_marker_swaps_attribution_line(stub_env):
@@ -291,7 +295,7 @@ def test_unwritable_log_file_does_not_block_publish(stub_env):
 
 
 def test_old_manifest_without_license_fields_still_publishes(stub_env):
-    """旧清单(无 data_license/attribution 字段)→ 正文跳过这两行,发布照常。"""
+    """旧清单(无 data_license/attribution 字段)→ 正文跳过署名行,发布照常。"""
     import json as _json
     env = dict(stub_env["env"])
     repo = Path(env["BLOCKLIST_REPO_DIR"])
@@ -303,4 +307,6 @@ def test_old_manifest_without_license_fields_still_publishes(stub_env):
     body = [ln for ln in stub_env["log"].read_text().splitlines()
             if '"tag_name"' in ln][0]
     assert "Data license" not in body
-    assert "Attribution" not in body
+    # 逐源署名行不渲染;静态 AS-IS 免责行(#1621)不受清单新旧影响
+    assert "- Attribution:" not in body
+    assert "no unified license" in body

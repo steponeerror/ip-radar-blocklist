@@ -156,10 +156,14 @@ lines = [
     f"(some of them not checked at all)",
     f"- Manifest generated at (UTC): {m.get('generated_at', '?')}",
 ]
-# 数据许可与署名(#1510 切片 2):读清单新字段;缺字段(旧清单)不挡发布。
+# 数据许可与署名(#1621 方案 A:数据不发统一许可,逐源条款见 DATA-LICENSE.md);
+# 逐源署名读清单 attribution 字段,缺字段(旧清单)不挡发布。
 lic = m.get('data_license')
 if isinstance(lic, str) and lic:
-    lines.append(f"- Data license: {lic} (see README for why)")
+    lines.append(f"- Data license: {lic} (see DATA-LICENSE.md for why)")
+lines.append("- Data: no unified license; each upstream feed is redistributed under "
+             "its own terms (see DATA-LICENSE.md and the Attribution lines); "
+             "provided AS IS, without warranty of any kind")
 att = m.get('attribution')
 # 旧引擎标记(#1520 评审 P2-2):清单带 attribution_engine = pre-#1520
 # 时,署名清单换成一句说明行,不逐源列(列出来全是「未提供声明」)。

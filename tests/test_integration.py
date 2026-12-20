@@ -178,7 +178,8 @@ def test_cli_end_to_end_publishes_tiers_and_manifest(engine_env, tmp_path):
     attr_blob = "\n".join(attr_rows).lower()
     assert "dataplane" in attr_blob and "turris" in attr_blob
     assert csv_lines[3:] == EXPECTED_CSV_ROWS
-    # 清单带机器可读许可与署名(#1510 切片 2);署名条目引擎代次相关:
+    # 清单署名(#1510 切片 2);#1621 起不发统一数据许可 —— 无 blanket
+    # data_license 字段,逐源许可随 attribution 走。署名条目引擎代次相关:
     # 旧引擎无 data_license/attribution 声明 → 只有 source 键;新引擎
     # (#1520)→ 源类声明展开 name/url/data_license。钉 source 键序 +
     # 旧引擎形态按代次二选一(评审 blk-16 r2 P1/P2 同口径)。
@@ -186,7 +187,7 @@ def test_cli_end_to_end_publishes_tiers_and_manifest(engine_env, tmp_path):
     new_engine = hasattr(DataplaneSource, "data_license")
     assert [e["source"] for e in manifest["attribution"]] == \
         ["dataplane", "turris_greylist"]
-    assert manifest["data_license"] == "CC BY-NC-SA 4.0"
+    assert "data_license" not in manifest
     if new_engine:
         assert all("data_license" in e for e in manifest["attribution"])
         # 新引擎:署名表有声明,不打 pre-#1520 标

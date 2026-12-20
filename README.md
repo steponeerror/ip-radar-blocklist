@@ -25,7 +25,7 @@ Swap `top_100` for `top_500` / `top_1000` / `top_5000` / `top_10000`, or `.csv` 
 |---|---|
 | `top_100.txt` … `top_10000.txt` | Pure list: one single IP per line (IPv4 + IPv6 mixed, no CIDR netblocks) |
 | `top_100.csv` … `top_10000.csv` | Same entries with full context (8 columns) plus `Source:` attribution lines after the header |
-| `manifest.json` | Machine-readable counts, data license and source attribution (Release asset) |
+| `manifest.json` | Machine-readable counts, per-source data licenses and attribution (Release asset) |
 
 Tiers are nested: `top_100 ⊂ top_500 ⊂ top_1000 ⊂ top_5000 ⊂ top_10000`.
 Each tier always exists and holds up to its size ("up to N" — row count is the
@@ -81,11 +81,19 @@ For fail2ban, point an `ipset`-backed action at the same URL.
 
 ## License
 
-The exported data is licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
-Why: the turris, dshield and drb_ra feeds carry share-alike terms and
-several others carry non-commercial terms, so the whole consensus-derived
-export inherits the most restrictive compatible license instead of
-silently dropping those sources. Sources with no declared terms are not
-the reason. Source attribution travels
-with the data: the per-tier CSV `Source:` lines, the Release notes and the
-`attribution` field in `manifest.json` all list the upstream feeds.
+Code and data are licensed separately:
+
+- **Code** (the exporter scripts, deployment tooling and tests in this
+  repository) is MIT-licensed — see [LICENSE](LICENSE).
+- **Data** (the exported blocklists) carries **no unified license**: the
+  upstream feeds it aggregates include non-commercial and share-alike terms
+  (turris, dshield and drb_ra are share-alike; dataplane, stopforumspam,
+  binarydefense and others are non-commercial), so a single blanket grant
+  would conflict with those terms. Each feed is redistributed under its own
+  terms; the per-source mapping is in [DATA-LICENSE.md](DATA-LICENSE.md).
+  Sources that make no license statement are not a grant either.
+- Source attribution travels with the data: the per-tier CSV `Source:` lines
+  (which include each source's declared license), the Release notes and the
+  `attribution` field in `manifest.json` all list the upstream feeds.
+- The data is provided AS IS, without warranty of any kind; see the
+  disclaimer in [DATA-LICENSE.md](DATA-LICENSE.md).
