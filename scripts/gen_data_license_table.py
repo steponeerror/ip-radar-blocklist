@@ -2,8 +2,11 @@
 """Regenerate the per-source license table in DATA-LICENSE.md.
 
 The table between the BEGIN/END markers is machine-generated from the
-engine's own declarations (`backend/ipdb/_sources/*.py`: `data_license`
-plus the `attribution` dict with its url / required credit text). This
+engine's own declarations (`backend/ipdb/_sources/*.py` class bodies
+plus `backend/ipdb/sources.d/*.yaml` frontmatter: `data_license` plus
+the `attribution` url / required credit text). Sources whose engine
+declaration moved from a `.py` module to a yaml file (main repo 12-24
+#1907/#1922) stay in the table. This
 script is the only hand on that table — review blk-17 P1: a table that
 claims "generated, not hand-maintained" must have a generator.
 
@@ -47,14 +50,27 @@ ATTR_RE = re.compile(r'^    attribution = \{(.*?)\}[ \t]*$', re.M | re.S)
 URL_RE = re.compile(r'"url":\s*"([^"]+)"')
 TEXT_RE = re.compile(r'"text":\s*"((?:[^"\\]|\\.)*)"')
 
+# sources.d/*.yaml 声明(引擎 12-24 #1907/#1922 起部分源声明迁到
+# 这里):顶层 `name:` / `data_license:` 标量,attribution 块内
+# 两空格缩进的 `url:`。文本扫描,不 import yaml。
+YAML_NAME_RE = re.compile(r'^name:\s*"?([^"\n#]+?)"?\s*(?:#.*)?$', re.M)
+YAML_DL_RE = re.compile(r'^data_license:\s*"?([^"\n#]+?)"?\s*(?:#.*)?$', re.M)
+YAML_URL_RE = re.compile(r'^  url:\s*(\S+)\s*$', re.M)
 
-def scan_declarations(sources_dir: Path) -> dict[str, dict]:
+
+def scan_declarations(sources_dir: Path,
+                      yaml_dir: Path | None = None) -> dict[str, dict]:
     """Scan the engine source modules → {source: {license, url, text}}.
 
     Only feeds that declare a license other than `unknown` get a row —
     absence of a declaration is not a grant (DATA-LICENSE.md wording).
     A file with several classes of the same source name keeps the first:
     source names are registry keys, duplicates are an engine bug.
+
+    `yaml_dir` (`backend/ipdb/sources.d`) is scanned after the `.py`
+    modules. A source name declared in both places must agree on every
+    field (same declaration, migrated form) — merged; disagreeing
+    values are an engine bug and abort with exit 1 (no silent pick).
     """
     decl: dict[str, dict] = {}
     for path in sorted(sources_dir.glob("*.py")):
@@ -76,6 +92,25 @@ def scan_declarations(sources_dir: Path) -> dict[str, dict]:
             if mt:
                 entry["text"] = mt.group(1).replace('\\"', '"')
         decl.setdefault(nm.group(1), entry)
+    if yaml_dir is not None and yaml_dir.is_dir():
+        for path in sorted(yaml_dir.glob("*.yaml")):
+            text = path.read_text(encoding="utf-8")
+            nm = YAML_NAME_RE.search(text)
+            dl = YAML_DL_RE.search(text)
+            if not (nm and dl) or dl.group(1) == "unknown":
+                continue
+            entry = {"license": dl.group(1), "url": "", "text": ""}
+            mu = YAML_URL_RE.search(text)
+            if mu:
+                entry["url"] = mu.group(1)
+            prev = decl.get(nm.group(1))
+            if prev is not None and prev != entry:
+                raise SystemExit(
+                    f"source {nm.group(1)!r} declared in both "
+                    f"_sources and sources.d with different values: "
+                    f"py={prev!r} yaml={entry!r} — fix the engine, "
+                    f"then regenerate")
+            decl.setdefault(nm.group(1), entry)
     return decl
 
 
@@ -131,7 +166,8 @@ def main() -> int:
         print(f"engine backend not found ({args.backend or 'no default'});"
               " set IP_RADAR_ENGINE_BACKEND", file=sys.stderr)
         return 2
-    decl = scan_declarations(backend / "ipdb" / "_sources")
+    decl = scan_declarations(backend / "ipdb" / "_sources",
+                             backend / "ipdb" / "sources.d")
     if not decl:
         print("no declarations scanned — regex vs engine format drift?",
               file=sys.stderr)
