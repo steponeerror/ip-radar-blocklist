@@ -32,8 +32,6 @@ ENGINE_BACKEND = Path(os.environ["IP_RADAR_ENGINE_BACKEND"]) \
 SOURCES_DIR = ENGINE_BACKEND / "ipdb" / "_sources" if ENGINE_BACKEND else None
 
 _ROW_RE = re.compile(r"^\| (\S[^|]*?) \| `([^`]+)` \|.*$", re.M)
-_NAME_RE = re.compile(r'^    name = "([^"]+)"', re.M)
-_DL_RE = re.compile(r'^    data_license = "([^"]+)"', re.M)
 
 
 def _gen_module():
@@ -90,22 +88,18 @@ def test_regen_from_fixture_snapshot_is_byte_identical():
 
 
 def _engine_declarations() -> dict[str, str]:
-    """文本扫描引擎源模块的类级声明:name / data_license(非 unknown)。
+    """引擎当前声明(name / data_license 非 unknown),文本扫描不 import。
 
-    与 scripts/gen_data_license_table.scan_declarations 同一口径
-    (类体四空格缩进);一个文件里多个类同源名时取首个 —— 源名即
-    注册表键,重复即引擎自身的 bug。
+    同 scripts/gen_data_license_table.scan_declarations 一套正则
+    (直接调它,`.py` 类体与 `sources.d/*.yaml` 都扫)—— 生成器与
+    测试永远同口径,不会各自漂移。
     """
-    decl: dict[str, str] = {}
-    for path in sorted(SOURCES_DIR.glob("*.py")):
-        if path.name.startswith("_"):
-            continue
-        text = path.read_text(encoding="utf-8")
-        nm = _NAME_RE.search(text)
-        dl = _DL_RE.search(text)
-        if nm and dl and dl.group(1) != "unknown":
-            decl.setdefault(nm.group(1), dl.group(1))
-    return decl
+    if SOURCES_DIR is None:
+        return {}
+    gen = _gen_module()
+    decl = gen.scan_declarations(SOURCES_DIR,
+                                 SOURCES_DIR.parent / "sources.d")
+    return {name: e["license"] for name, e in decl.items()}
 
 
 def test_table_rows_match_engine_declarations():

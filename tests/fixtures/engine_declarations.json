@@ -1,252 +1,327 @@
 {
   "anycast_census": {
     "license": "MPL-2.0",
-    "text": "",
-    "url": "https://manycast.net"
+    "url": "https://manycast.net",
+    "text": ""
   },
   "aprensec_malware": {
     "license": "CC0-1.0",
-    "text": "",
-    "url": "https://www.aprensec.com/threat-intel-feeds/"
+    "url": "https://www.aprensec.com/threat-intel-feeds/",
+    "text": ""
   },
   "artex_ioc_feed": {
     "license": "CC-BY-NC-4.0",
-    "text": "Defensive Networks ARTEX IOC Feed",
-    "url": "https://github.com/Defensive-Networks/ARTEX_IOC_FEED"
-  },
-  "az0_vpn_ip": {
-    "license": "GPL-3.0",
-    "text": "",
-    "url": "https://github.com/az0/vpn_ip"
-  },
-  "binarydefense": {
-    "license": "LicenseRef-BinaryDefense-Banlist-NC",
-    "text": "",
-    "url": "https://binarydefense.com/banlist.txt"
+    "url": "https://github.com/Defensive-Networks/ARTEX_IOC_FEED",
+    "text": "Defensive Networks ARTEX IOC Feed"
   },
   "caida_asorg": {
     "license": "LicenseRef-CAIDA-AUA",
-    "text": "",
-    "url": "https://www.caida.org"
+    "url": "https://www.caida.org",
+    "text": ""
   },
   "codelake": {
     "license": "LicenseRef-Codelake-FreeUse",
-    "text": "",
-    "url": "https://feeds.codelake.dev"
+    "url": "https://feeds.codelake.dev",
+    "text": ""
   },
-  "cps_collected_iocs": {
-    "license": "MIT",
-    "text": "",
-    "url": "https://github.com/CriticalPathSecurity/Public-Intelligence-Feeds"
+  "codelake_hashes": {
+    "license": "LicenseRef-Codelake-FreeUse",
+    "url": "https://feeds.codelake.dev",
+    "text": ""
   },
   "dataplane": {
     "license": "LicenseRef-Dataplane-NC-Only",
-    "text": "",
-    "url": "https://dataplane.org"
+    "url": "https://dataplane.org",
+    "text": ""
   },
   "dbip_city": {
     "license": "CC-BY-4.0",
-    "text": "",
-    "url": "https://db-ip.com"
+    "url": "https://db-ip.com",
+    "text": ""
+  },
+  "dnsbunker_cti": {
+    "license": "GPL-3.0",
+    "url": "https://github.com/DNSBunker/CTI",
+    "text": ""
   },
   "drb_ra": {
     "license": "CC-BY-NC-SA-4.0",
-    "text": "",
-    "url": "https://github.com/drb-ra/C2IntelFeeds"
+    "url": "https://github.com/drb-ra/C2IntelFeeds",
+    "text": ""
   },
   "dshield": {
     "license": "CC-BY-NC-SA-2.5",
-    "text": "",
-    "url": "https://feeds.dshield.org/block.txt"
+    "url": "https://feeds.dshield.org/block.txt",
+    "text": ""
   },
   "echelon": {
     "license": "LicenseRef-EchelonLabs-ResearchFree",
-    "text": "",
-    "url": "https://echelonlabs.co"
+    "url": "https://echelonlabs.co",
+    "text": ""
+  },
+  "gaoyifan_china_operator_ip": {
+    "license": "MIT",
+    "url": "https://github.com/gaoyifan/china-operator-ip",
+    "text": ""
   },
   "geolite_city": {
     "license": "LicenseRef-MaxMind-GeoLite2-EULA",
-    "text": "",
-    "url": "https://www.maxmind.com"
-  },
-  "gorkemgun_sgb_blocklist": {
-    "license": "MIT",
-    "text": "",
-    "url": "https://github.com/gorkemgun/sgb-blocklist"
+    "url": "https://www.maxmind.com",
+    "text": ""
   },
   "honyport": {
     "license": "LicenseRef-IPRadar-SelfCollected",
-    "text": "",
-    "url": "https://github.com/steponeerror/ip-radar"
+    "url": "https://github.com/steponeerror/ip-radar",
+    "text": ""
   },
   "infra_services": {
     "license": "LicenseRef-IPRadar-Curated",
-    "text": "",
-    "url": "https://github.com/steponeerror/ip-radar"
+    "url": "https://github.com/steponeerror/ip-radar",
+    "text": ""
   },
   "insightflare_asn_blocklist": {
     "license": "MIT",
-    "text": "",
-    "url": "https://github.com/InsightFlare/asn-blocklist"
+    "url": "https://github.com/InsightFlare/asn-blocklist",
+    "text": ""
+  },
+  "loldrivers": {
+    "license": "Apache-2.0",
+    "url": "https://www.loldrivers.io",
+    "text": ""
   },
   "maltrail_mass_scanner": {
     "license": "MIT",
-    "text": "",
-    "url": "https://github.com/stamparm/maltrail"
+    "url": "https://github.com/stamparm/maltrail",
+    "text": ""
+  },
+  "malwarebazaar": {
+    "license": "LicenseRef-Abusech-Nonprofit",
+    "url": "https://bazaar.abuse.ch",
+    "text": ""
   },
   "mirage_feed": {
     "license": "CC-BY-4.0",
-    "text": "Mirage Feed by OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0",
-    "url": "https://github.com/offseq/mirage-feed"
+    "url": "https://github.com/offseq/mirage-feed",
+    "text": "Mirage Feed by OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0"
+  },
+  "misakaio_chnroutes2": {
+    "license": "CC-BY-SA-4.0",
+    "url": "https://github.com/misakaio/chnroutes2",
+    "text": ""
   },
   "myip_ms": {
     "license": "LicenseRef-MyipMs-Copyright-Only",
-    "text": "",
-    "url": "https://myip.ms"
+    "url": "https://myip.ms",
+    "text": ""
   },
   "netapi": {
     "license": "CC-BY-4.0",
-    "text": "",
-    "url": "https://netapi.com/compromised-ips/"
+    "url": "https://netapi.com/compromised-ips/",
+    "text": ""
   },
   "netapi_domains": {
     "license": "CC-BY-4.0",
-    "text": "NetAPI (https://netapi.com/)",
-    "url": "https://netapi.com/compromised-urls/"
+    "url": "https://netapi.com/compromised-urls/",
+    "text": "NetAPI (https://netapi.com/)"
   },
   "netlas_free_iocs": {
     "license": "CC0-1.0",
-    "text": "",
-    "url": "https://github.com/netlas-io/netlas-free-iocs"
+    "url": "https://github.com/netlas-io/netlas-free-iocs",
+    "text": ""
+  },
+  "nordvpn": {
+    "license": "MIT",
+    "url": "https://github.com/mthcht/awesome-lists",
+    "text": ""
   },
   "offensive_agency": {
     "license": "CC-BY-4.0",
-    "text": "Data by ONYPHE (https://www.onyphe.io), published by offensive.agency. Free to use, please credit both.",
-    "url": "https://www.offensive.agency"
+    "url": "https://www.offensive.agency",
+    "text": "Data by ONYPHE (https://www.onyphe.io), published by offensive.agency. Free to use, please credit both."
   },
   "phishdestroy": {
     "license": "CC0-1.0",
-    "text": "",
-    "url": "https://github.com/phishdestroy/destroylist"
+    "url": "https://github.com/phishdestroy/destroylist",
+    "text": ""
   },
   "phishing_database": {
     "license": "MIT",
-    "text": "",
-    "url": "https://github.com/mitchellkrogza/Phishing.Database"
+    "url": "https://github.com/Phishing-Database/Phishing.Database",
+    "text": ""
   },
   "phishunt": {
     "license": "CC0-1.0",
-    "text": "",
-    "url": "https://phishunt.io"
+    "url": "https://phishunt.io",
+    "text": ""
+  },
+  "proxyscrape": {
+    "license": "MIT",
+    "url": "https://proxyscrape.com",
+    "text": ""
   },
   "ransomware_live": {
     "license": "CC-BY-4.0",
-    "text": "",
-    "url": "https://www.ransomware.live"
+    "url": "https://www.ransomware.live",
+    "text": ""
   },
   "reportedip": {
     "license": "CC-BY-4.0",
-    "text": "",
-    "url": "https://reportedip.com"
+    "url": "https://reportedip.com",
+    "text": ""
   },
   "rir_abuse": {
     "license": "LicenseRef-RIR-Whois-Terms",
-    "text": "",
-    "url": "https://www.ripe.net"
+    "url": "https://www.ripe.net",
+    "text": ""
   },
   "rir_delegated": {
     "license": "LicenseRef-RIR-Whois-Terms",
-    "text": "",
-    "url": "https://www.nro.net"
+    "url": "https://www.nro.net",
+    "text": ""
   },
   "rir_org": {
     "license": "LicenseRef-RIR-Whois-Terms",
-    "text": "",
-    "url": "https://www.nro.net"
+    "url": "https://www.nro.net",
+    "text": ""
   },
-  "rtbh": {
-    "license": "LicenseRef-UserApproved-SelfHosted",
-    "text": "",
-    "url": "https://rtbh.com.tr"
+  "sapics_origin_asn": {
+    "license": "PDDL-1.0",
+    "url": "https://github.com/sapics/ip-location-db",
+    "text": ""
   },
   "sapics_user_country": {
     "license": "PDDL-1.0",
-    "text": "",
-    "url": "https://github.com/sapics/ip-location-db"
+    "url": "https://github.com/sapics/ip-location-db",
+    "text": ""
   },
   "scanner_ranges": {
     "license": "CC0-1.0",
-    "text": "",
-    "url": "https://github.com/MISP/misp-warninglists"
+    "url": "https://github.com/MISP/misp-warninglists",
+    "text": ""
   },
   "second_edge_intel": {
     "license": "CC-BY-4.0",
-    "text": "Threat data from Second Edge (https://www.second-edge.com/intel.html), licensed under CC BY 4.0",
-    "url": "https://www.second-edge.com/intel.html"
+    "url": "https://www.second-edge.com/intel.html",
+    "text": "Threat data from Second Edge (https://www.second-edge.com/intel.html), licensed under CC BY 4.0"
   },
   "sgitf_ai_agents": {
     "license": "LicenseRef-Sgitf-Attribution-Pending",
-    "text": "",
-    "url": "https://sgitf.org/agents/feeds/"
+    "url": "https://sgitf.org/agents/feeds/",
+    "text": ""
   },
   "smet_nrd": {
     "license": "CC-BY-4.0",
-    "text": "smet.cz (https://smet.cz/nrd/)",
-    "url": "https://smet.cz/nrd/"
+    "url": "https://smet.cz/nrd/",
+    "text": "smet.cz (https://smet.cz/nrd/)"
   },
   "spamdomains": {
     "license": "MIT",
-    "text": "",
-    "url": "https://github.com/tsirolnik/spam-domains-list"
+    "url": "https://github.com/tsirolnik/spam-domains-list",
+    "text": ""
   },
   "spamhaus": {
     "license": "LicenseRef-Spamhaus-Drop",
-    "text": "",
-    "url": "https://www.spamhaus.org/drop/"
+    "url": "https://www.spamhaus.org/drop/",
+    "text": ""
   },
   "stopforumspam": {
     "license": "LicenseRef-StopForumSpam-NC",
-    "text": "",
-    "url": "https://www.stopforumspam.com"
+    "url": "https://www.stopforumspam.com",
+    "text": ""
   },
   "sw_scanners": {
     "license": "Unlicense",
-    "text": "",
-    "url": "https://github.com/ShadowWhisperer/IPs"
+    "url": "https://github.com/ShadowWhisperer/IPs",
+    "text": ""
   },
   "sw_threats": {
     "license": "Unlicense",
-    "text": "",
-    "url": "https://github.com/ShadowWhisperer/IPs"
+    "url": "https://github.com/ShadowWhisperer/IPs",
+    "text": ""
   },
   "threatcluster": {
     "license": "LicenseRef-ThreatCluster-Community",
-    "text": "",
-    "url": "https://threatcluster.io"
+    "url": "https://threatcluster.io",
+    "text": ""
   },
   "threatdefence": {
     "license": "MIT",
-    "text": "",
-    "url": "https://github.com/ThreatDefence"
+    "url": "https://github.com/ThreatDefence",
+    "text": ""
   },
   "threatfox": {
     "license": "LicenseRef-Abusech-Nonprofit",
-    "text": "",
-    "url": "https://threatfox.abuse.ch"
+    "url": "https://threatfox.abuse.ch",
+    "text": ""
   },
   "turris_greylist": {
     "license": "CC-BY-NC-SA-4.0",
-    "text": "",
-    "url": "https://view.sentinel.turris.cz/greylist-data/"
+    "url": "https://view.sentinel.turris.cz/greylist-data/",
+    "text": ""
+  },
+  "tweetfeed": {
+    "license": "CC0-1.0",
+    "url": "https://github.com/0xDanielLopez/TweetFeed",
+    "text": ""
+  },
+  "unit42_timely_iocs": {
+    "license": "GPL-3.0",
+    "url": "https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel",
+    "text": ""
   },
   "urlhaus": {
     "license": "LicenseRef-Abusech-Nonprofit",
-    "text": "",
-    "url": "https://urlhaus.abuse.ch"
+    "url": "https://urlhaus.abuse.ch",
+    "text": ""
+  },
+  "validin_phish_feed": {
+    "license": "MIT",
+    "url": "https://github.com/MikhailKasimov/validin-phish-feed",
+    "text": ""
   },
   "vps_providers": {
     "license": "LicenseRef-IPRadar-Curated",
-    "text": "",
-    "url": "https://github.com/steponeerror/ip-radar"
+    "url": "https://github.com/steponeerror/ip-radar",
+    "text": ""
+  },
+  "x4bnet_vpn": {
+    "license": "MIT",
+    "url": "https://github.com/X4BNet/lists_vpn",
+    "text": ""
+  },
+  "az0_vpn_ip": {
+    "license": "GPL-3.0",
+    "url": "https://github.com/az0/vpn_ip",
+    "text": ""
+  },
+  "binarydefense": {
+    "license": "LicenseRef-BinaryDefense-Banlist-NC",
+    "url": "https://binarydefense.com/banlist.txt",
+    "text": ""
+  },
+  "cps_collected_iocs": {
+    "license": "MIT",
+    "url": "https://github.com/CriticalPathSecurity/Public-Intelligence-Feeds",
+    "text": ""
+  },
+  "emerging_threats": {
+    "license": "BSD-3-Clause",
+    "url": "https://rules.emergingthreats.net",
+    "text": ""
+  },
+  "gorkemgun_sgb_blocklist": {
+    "license": "MIT",
+    "url": "https://github.com/gorkemgun/sgb-blocklist",
+    "text": ""
+  },
+  "ipsum": {
+    "license": "Unlicense",
+    "url": "https://github.com/stamparm/ipsum",
+    "text": ""
+  },
+  "rtbh": {
+    "license": "LicenseRef-UserApproved-SelfHosted",
+    "url": "https://rtbh.com.tr",
+    "text": ""
   }
 }

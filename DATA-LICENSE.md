@@ -50,33 +50,44 @@ sources, not hand-maintained.
 | binarydefense | `LicenseRef-BinaryDefense-Banlist-NC` | https://binarydefense.com/banlist.txt |
 | caida_asorg | `LicenseRef-CAIDA-AUA` | https://www.caida.org |
 | codelake | `LicenseRef-Codelake-FreeUse` | https://feeds.codelake.dev |
+| codelake_hashes | `LicenseRef-Codelake-FreeUse` | https://feeds.codelake.dev |
 | cps_collected_iocs | `MIT` | https://github.com/CriticalPathSecurity/Public-Intelligence-Feeds |
 | dataplane | `LicenseRef-Dataplane-NC-Only` | https://dataplane.org |
 | dbip_city | `CC-BY-4.0` | https://db-ip.com |
+| dnsbunker_cti | `GPL-3.0` | https://github.com/DNSBunker/CTI |
 | drb_ra | `CC-BY-NC-SA-4.0` | https://github.com/drb-ra/C2IntelFeeds |
 | dshield | `CC-BY-NC-SA-2.5` | https://feeds.dshield.org/block.txt |
 | echelon | `LicenseRef-EchelonLabs-ResearchFree` | https://echelonlabs.co |
+| emerging_threats | `BSD-3-Clause` | https://rules.emergingthreats.net |
+| gaoyifan_china_operator_ip | `MIT` | https://github.com/gaoyifan/china-operator-ip |
 | geolite_city | `LicenseRef-MaxMind-GeoLite2-EULA` | https://www.maxmind.com |
 | gorkemgun_sgb_blocklist | `MIT` | https://github.com/gorkemgun/sgb-blocklist |
 | honyport | `LicenseRef-IPRadar-SelfCollected` | https://github.com/steponeerror/ip-radar |
 | infra_services | `LicenseRef-IPRadar-Curated` | https://github.com/steponeerror/ip-radar |
 | insightflare_asn_blocklist | `MIT` | https://github.com/InsightFlare/asn-blocklist |
+| ipsum | `Unlicense` | https://github.com/stamparm/ipsum |
+| loldrivers | `Apache-2.0` | https://www.loldrivers.io |
 | maltrail_mass_scanner | `MIT` | https://github.com/stamparm/maltrail |
+| malwarebazaar | `LicenseRef-Abusech-Nonprofit` | https://bazaar.abuse.ch |
 | mirage_feed | `CC-BY-4.0` | https://github.com/offseq/mirage-feed<br>Mirage Feed by OffSeq Mirage (https://github.com/offseq/mirage-feed), CC BY 4.0 |
+| misakaio_chnroutes2 | `CC-BY-SA-4.0` | https://github.com/misakaio/chnroutes2 |
 | myip_ms | `LicenseRef-MyipMs-Copyright-Only` | https://myip.ms |
 | netapi | `CC-BY-4.0` | https://netapi.com/compromised-ips/ |
 | netapi_domains | `CC-BY-4.0` | https://netapi.com/compromised-urls/<br>NetAPI (https://netapi.com/) |
 | netlas_free_iocs | `CC0-1.0` | https://github.com/netlas-io/netlas-free-iocs |
+| nordvpn | `MIT` | https://github.com/mthcht/awesome-lists |
 | offensive_agency | `CC-BY-4.0` | https://www.offensive.agency<br>Data by ONYPHE (https://www.onyphe.io), published by offensive.agency. Free to use, please credit both. |
 | phishdestroy | `CC0-1.0` | https://github.com/phishdestroy/destroylist |
-| phishing_database | `MIT` | https://github.com/mitchellkrogza/Phishing.Database |
+| phishing_database | `MIT` | https://github.com/Phishing-Database/Phishing.Database |
 | phishunt | `CC0-1.0` | https://phishunt.io |
+| proxyscrape | `MIT` | https://proxyscrape.com |
 | ransomware_live | `CC-BY-4.0` | https://www.ransomware.live |
 | reportedip | `CC-BY-4.0` | https://reportedip.com |
 | rir_abuse | `LicenseRef-RIR-Whois-Terms` | https://www.ripe.net |
 | rir_delegated | `LicenseRef-RIR-Whois-Terms` | https://www.nro.net |
 | rir_org | `LicenseRef-RIR-Whois-Terms` | https://www.nro.net |
 | rtbh | `LicenseRef-UserApproved-SelfHosted` | https://rtbh.com.tr |
+| sapics_origin_asn | `PDDL-1.0` | https://github.com/sapics/ip-location-db |
 | sapics_user_country | `PDDL-1.0` | https://github.com/sapics/ip-location-db |
 | scanner_ranges | `CC0-1.0` | https://github.com/MISP/misp-warninglists |
 | second_edge_intel | `CC-BY-4.0` | https://www.second-edge.com/intel.html<br>Threat data from Second Edge (https://www.second-edge.com/intel.html), licensed under CC BY 4.0 |
@@ -91,8 +102,12 @@ sources, not hand-maintained.
 | threatdefence | `MIT` | https://github.com/ThreatDefence |
 | threatfox | `LicenseRef-Abusech-Nonprofit` | https://threatfox.abuse.ch |
 | turris_greylist | `CC-BY-NC-SA-4.0` | https://view.sentinel.turris.cz/greylist-data/ |
+| tweetfeed | `CC0-1.0` | https://github.com/0xDanielLopez/TweetFeed |
+| unit42_timely_iocs | `GPL-3.0` | https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel |
 | urlhaus | `LicenseRef-Abusech-Nonprofit` | https://urlhaus.abuse.ch |
+| validin_phish_feed | `MIT` | https://github.com/MikhailKasimov/validin-phish-feed |
 | vps_providers | `LicenseRef-IPRadar-Curated` | https://github.com/steponeerror/ip-radar |
+| x4bnet_vpn | `MIT` | https://github.com/X4BNet/lists_vpn |
 <!-- END GENERATED LICENSE TABLE -->
 
 Feeds that declare no license (`unknown`) and their count change with engine
