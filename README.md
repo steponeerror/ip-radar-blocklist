@@ -7,9 +7,32 @@ before export.
 
 > ip-radar 威胁情报引擎的每日阶梯黑名单导出：多源共识判定，供防火墙 / fail2ban / 研究直接取用。
 
+> [!IMPORTANT]
+> **Updates are paused from 2026-12-28 until further notice.** The newest
+> release is
+> [`v2026-12-28`](https://github.com/steponeerror/ip-radar-blocklist/releases/tag/v2026-12-28)
+> (generated 2026-12-27 23:54 UTC).
+>
+> **Why.** Some of the upstream feeds are published under license terms that
+> restrict or forbid republication of their addresses as part of another
+> blocklist. The exporter does not exclude feeds by license, so every new
+> release would keep redistributing those addresses against their terms.
+>
+> **What still works.** The download URLs below serve the `v2026-12-28` files,
+> and all earlier releases stay available. Treat them as a frozen snapshot: no
+> addresses are added or removed, and `last_seen` does not advance. If you
+> need current data, run the
+> [ip-radar](https://github.com/steponeerror/ip-radar) engine yourself; it
+> downloads each feed directly from its publisher.
+>
+> **What's next.** No date is set for updates to return. Any change will be
+> announced here first.
+>
+> 2026-12-28 起暂停更新，恢复时间另行通知。部分上游情报源的许可条款限制或禁止把它们的地址再发布进其他黑名单，而现在的导出不会因为许可证剔除任何源。下面的下载地址继续提供 `v2026-12-28` 这一份，请当作不再变动的快照使用。
+
 ## Download
 
-Each day's export is published as a [GitHub Release](releases) with all tiers attached as assets.
+Each export is published as a [GitHub Release](releases) with all tiers attached as assets.
 
 **Always-latest URL** (CDN-backed, stable):
 
@@ -18,6 +41,9 @@ https://github.com/steponeerror/ip-radar-blocklist/releases/latest/download/top_
 ```
 
 Swap `top_100` for `top_500` / `top_1000` / `top_5000` / `top_10000`, or `.csv` for the enriched format.
+
+While updates are paused, `latest` is
+[`v2026-12-28`](https://github.com/steponeerror/ip-radar-blocklist/releases/tag/v2026-12-28).
 
 ## Files
 
@@ -29,7 +55,8 @@ Swap `top_100` for `top_500` / `top_1000` / `top_5000` / `top_10000`, or `.csv` 
 
 Tiers are nested: `top_100 ⊂ top_500 ⊂ top_1000 ⊂ top_5000 ⊂ top_10000`.
 Each tier always exists and holds up to its size ("up to N" — row count is the
-honest signal). Updated daily.
+honest signal). Published daily until 2026-12-28; updates are paused (see the
+notice at the top).
 
 ## CSV columns
 
@@ -94,6 +121,11 @@ Code and data are licensed separately:
   would conflict with those terms. Each feed is redistributed under its own
   terms; the per-source mapping is in [DATA-LICENSE.md](DATA-LICENSE.md).
   Sources that make no license statement are not a grant either.
+- **No feed is excluded by license.** Every release up to and including
+  `v2026-12-28` was exported from all enabled feeds, whatever their terms, so
+  the current files contain addresses from feeds whose terms restrict
+  republication. This is why daily publication is paused (see the notice at
+  the top).
 - Source attribution travels with the data: the per-tier CSV `Source:` lines
   (which include each source's declared license and its required credit
   text), the Release notes and the `attribution` field in `manifest.json`

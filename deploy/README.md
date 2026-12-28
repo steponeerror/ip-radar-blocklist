@@ -3,6 +3,17 @@
 服务器(生产站,1975MB RAM;2026-11-29 前为 964Mi)上的一键部署包:**容器生成、宿主机推送**。
 本目录只交付资产;部署本身是操作人动作,按下述步骤执行。
 
+## 当前状态:2026-12-28 起有意停用
+
+两个定时器(`ipradar-blocklist.timer`、`ipradar-blocklist-freshness.timer`)
+2026-12-28 10:26(北京时间)在服务器上 stop + disable。原因是部分上游源的许可
+条款不允许把它们的地址再发布进其他黑名单,而发布路径现在不按源排除;公开仓
+因此不再每日更新,最后一版是 `v2026-12-28`。停用期间新鲜度告警也不会发,
+manifest 过期是预期状态,不是故障。
+
+恢复发布要先拿到所有者点头。下文「停过之后恢复」那一段只适用于所有者决定恢复
+发布的情况。后续方向(改为管理后台按需导出、公开仓归档)见 ip-radar 主仓 #2135。
+
 ## 运行形态
 
 ```
@@ -112,7 +123,7 @@ systemctl list-timers ipradar-blocklist.timer   # 核对下次触发点
   写不了就是属主没跟上(见安装第 2 步);2026-12-20 事故根因正是镜像换成
   uid 10001 后导出目录还是 root:root,每夜 PermissionError 断更 18 天。
 
-停过之后恢复:`systemctl is-enabled ipradar-blocklist.timer` 看一眼,再
+停过之后恢复(**2026-12-28 起是有意停用,先看顶部「当前状态」**):`systemctl is-enabled ipradar-blocklist.timer` 看一眼,再
 `systemctl enable --now ipradar-blocklist.timer`(Persistent=true 会立刻补跑错过的那一轮)。
 单元若带 drop-in 指向 `EnvironmentFile=…`(本机历史上为旧查询 key 加过
 `engine-key.conf`):这个写法不带 `-` 前缀,文件不存在时单元起不来(journal 里是
