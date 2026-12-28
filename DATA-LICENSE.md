@@ -7,8 +7,10 @@ by the [ip-radar](https://github.com/steponeerror/ip-radar) engine.
 **The project does not grant a unified license over this data.** Several
 upstream feeds carry non-commercial, share-alike, or otherwise restricted
 redistribution terms, so any single blanket license would conflict with those
-terms; excluding the restricted feeds is not an option either (excluding them
-would change 15.25% of the top-10000 tier, measured 2026-12-20). Instead:
+terms. The export does not exclude feeds by license, which is why daily
+publication was paused on 2026-12-28 (see the notice in
+[README.md](README.md)); every release up to and including `v2026-12-28`
+contains entries from all enabled feeds. Instead:
 
 - **Code** in this repository is MIT-licensed — see [LICENSE](LICENSE).
 - **Data** is redistributed under each upstream feed's own terms, as declared
